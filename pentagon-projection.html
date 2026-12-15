@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1" name="viewport">
+  <title>五边形 ABCDE 投影补全——分步动画演示</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --ink: #202124;
+      --muted: #5f6368;
+      --line: #dadce0;
+      --blue: #1a73e8;
+      --blue-soft: #e8f0fe;
+      --red: #d93025;
+      --red-soft: #fce8e6;
+      --orange: #f9ab00;
+      --green: #188038;
+      --shadow: 0 10px 30px rgba(60, 64, 67, .12);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; min-height: 100%; }
+
+    body {
+      font-family: "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 0%, #e8f0fe 0, transparent 34%),
+        radial-gradient(circle at 100% 100%, #fce8e6 0, transparent 30%),
+        var(--bg);
+    }
+
+    .app {
+      width: min(1440px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 36px;
+    }
+
+    .header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 18px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 34px);
+      letter-spacing: .02em;
+    }
+
+    .header p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    .badge {
+      flex: none;
+      padding: 8px 14px;
+      border-radius: 999px;
+      color: var(--blue);
+      background: var(--blue-soft);
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 370px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(218, 220, 224, .8);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .stage-card { overflow: hidden; }
+
+    .stage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .stage-top strong { font-size: 16px; }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #9aa0a6;
+      transition: background .2s ease, box-shadow .2s ease;
+    }
+
+    .status.playing .status-dot {
+      background: var(--green);
+      box-shadow: 0 0 0 5px rgba(24, 128, 56, .14);
+    }
+
+    .status.done .status-dot { background: var(--red); }
+
+    .drawing-wrap {
+      padding: 8px 12px 0;
+      background: linear-gradient(180deg, #fff 0%, #fafbfc 100%);
+    }
+
+    #drawing {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 70vh;
+      margin: 0 auto;
+    }
+
+    .caption {
+      min-height: 76px;
+      padding: 14px 20px 12px;
+      border-top: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .caption-step {
+      color: var(--blue);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .08em;
+    }
+
+    .caption-text {
+      margin-top: 5px;
+      font-size: 18px;
+      line-height: 1.6;
+      font-weight: 600;
+    }
+
+    .caption-proof {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: auto minmax(280px, 1fr);
+      gap: 12px 18px;
+      align-items: center;
+      padding: 14px 18px 18px;
+      border-top: 1px solid var(--line);
+      background: #f8f9fa;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, select {
+      font: inherit;
+    }
+
+    .btn {
+      height: 38px;
+      padding: 0 14px;
+      border: 1px solid #cfd3d8;
+      border-radius: 10px;
+      color: var(--ink);
+      background: #fff;
+      cursor: pointer;
+      transition: transform .12s ease, border-color .2s ease, background .2s ease;
+    }
+
+    .btn:hover { border-color: var(--blue); background: #f8fbff; }
+    .btn:active { transform: translateY(1px); }
+    .btn:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 3px solid rgba(26, 115, 232, .25);
+      outline-offset: 2px;
+    }
+
+    .btn.primary {
+      min-width: 98px;
+      color: #fff;
+      border-color: var(--blue);
+      background: var(--blue);
+      font-weight: 700;
+    }
+
+    .btn.primary:hover { background: #1765cc; }
+
+    .btn.answer {
+      color: var(--red);
+      border-color: #f1b7b2;
+      background: var(--red-soft);
+      font-weight: 700;
+    }
+
+    .timeline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .timeline input[type="range"] {
+      flex: 1;
+      min-width: 120px;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+
+    .time {
+      width: 86px;
+      color: var(--muted);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .options {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px 18px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .options label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .options input { accent-color: var(--blue); }
+
+    select {
+      height: 34px;
+      padding: 0 8px;
+      border: 1px solid #cfd3d8;
+      border-radius: 8px;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .side-card {
+      position: sticky;
+      top: 16px;
+      padding: 18px;
+    }
+
+    .side-card h2 {
+      margin: 0 0 4px;
+      font-size: 19px;
+    }
+
+    .side-card > p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .step-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+    }
+
+    .step-item {
+      --p: 0;
+      position: relative;
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 10px;
+      align-items: start;
+      padding: 10px 12px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      cursor: pointer;
+      overflow: hidden;
+      transition: border-color .2s ease, background .2s ease, transform .12s ease;
+    }
+
+    .step-item:hover { border-color: #aecbfa; transform: translateY(-1px); }
+
+    .step-item::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: calc(var(--p) * 100%);
+      height: 3px;
+      background: var(--blue);
+    }
+
+    .step-item.active {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .step-item.done:not(.active) {
+      border-color: #c8e6d0;
+      background: #f6fbf7;
+    }
+
+    .step-item.done:not(.active)::after { background: var(--green); }
+
+    .step-num {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--muted);
+      background: #f1f3f4;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .step-item.active .step-num {
+      color: #fff;
+      background: var(--blue);
+    }
+
+    .step-item.done:not(.active) .step-num {
+      color: #fff;
+      background: var(--green);
+    }
+
+    .step-title {
+      display: block;
+      font-size: 14px;
+      line-height: 1.55;
+      font-weight: 650;
+    }
+
+    .step-desc {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .principle {
+      margin-top: 16px;
+      padding: 13px 14px;
+      border-radius: 12px;
+      background: #fff8e1;
+      border: 1px solid #fde293;
+    }
+
+    .principle h3 {
+      margin: 0 0 6px;
+      color: #8d5b00;
+      font-size: 14px;
+    }
+
+    .principle p {
+      margin: 0;
+      color: #5f4b1a;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .legend {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px 12px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .legend-line {
+      width: 34px;
+      height: 0;
+      border-top: 3px solid var(--ink);
+    }
+
+    .legend-line.result { border-color: var(--red); }
+    .legend-line.aux { border-color: var(--blue); border-top-width: 2px; }
+    .legend-line.proj { border-color: #9aa0a6; border-top-width: 1.5px; }
+    .legend-line.ref { border-color: var(--orange); border-top-width: 5px; }
+
+    .note {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    /* SVG 线型 */
+    .axis { stroke: #333; stroke-width: 1.8; }
+    .given { stroke: #202124; stroke-width: 2.4; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+    .projector { stroke: #a8adb3; stroke-width: 1.1; fill: none; }
+    .aux-line { stroke: var(--blue); stroke-width: 1.7; fill: none; stroke-linecap: round; }
+    .result-line { stroke: var(--red); stroke-width: 3.3; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+    .ref-line { stroke: var(--orange); stroke-width: 6; fill: none; stroke-linecap: round; opacity: 0; }
+    .point { fill: #202124; }
+    .point.aux { fill: var(--blue); }
+    .point.result { fill: var(--red); }
+    .label {
+      font: italic 17px Georgia, "Times New Roman", serif;
+      fill: #202124;
+    }
+    .label.aux { fill: var(--blue); font-size: 15px; }
+    .label.result { fill: var(--red); }
+    .plane-label {
+      font: 14px "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+      fill: #80868b;
+    }
+    .drawable {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+    }
+
+    @media (max-width: 1080px) {
+      .layout { grid-template-columns: 1fr; }
+      .side-card { position: static; }
+      .step-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 720px) {
+      .app { width: calc(100% - 20px); padding-top: 14px; }
+      .header { align-items: flex-start; flex-direction: column; }
+      .controls { grid-template-columns: 1fr; }
+      .options { justify-content: flex-start; }
+      .step-list { grid-template-columns: 1fr; }
+      .caption-text { font-size: 16px; }
+      .time { text-align: left; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div>
+        <h1>五边形 ABCDE 投影补全</h1>
+        <p>利用“平面内过点作已知直线的平行线”，逐步求出正面投影中的 c′、d′。</p>
+      </div>
+      <div class="badge">可暂停 · 可拖动 · 可逐步回看</div>
+    </header>
+
+    <main class="layout">
+      <section aria-label="动画演示区" class="card stage-card">
+        <div class="stage-top">
+          <strong>投影作图演示</strong>
+          <span class="status" id="status"><span class="status-dot"></span><span id="statusText">准备播放</span></span>
+        </div>
+
+        <div class="drawing-wrap">
+          <svg aria-labelledby="svgTitle svgDesc" id="drawing" role="img" viewBox="0 0 760 680">
+            <title id="svgTitle">补全五边形 ABCDE 正面投影的分步作图</title>
+            <desc id="svgDesc">先通过辅助点1求c′，再通过辅助点2求d′，最后连接b′c′d′e′。</desc>
+
+            <rect fill="#fff" height="680" width="760"/>
+
+            <!-- 区域提示 -->
+            <text class="plane-label" x="38" y="62">正面投影（V 面）</text>
+            <text class="plane-label" x="38" y="664">水平投影（H 面）</text>
+
+            <!-- 投影轴 -->
+            <line class="axis" x1="34" x2="716" y1="330" y2="330"/>
+            <text class="label" x="38" y="320" style="font-style:normal; font-size:18px">X</text>
+            <text class="label" x="699" y="320" style="font-style:normal; font-size:18px">O</text>
+
+            <!-- 已知投影连线 -->
+            <g id="projectorGroup">
+              <line class="projector" x1="120" x2="120" y1="205" y2="455"/>
+              <line class="projector" x1="210" x2="210" y1="280" y2="605"/>
+              <line class="projector" x1="455" x2="455" y1="228" y2="610"/>
+              <line class="projector" x1="640" x2="640" y1="132" y2="525"/>
+              <line class="projector" x1="410" x2="410" y1="88" y2="375"/>
+            </g>
+
+            <!-- 水平投影：全部已知 -->
+            <polyline class="given" points="120,440 210,590 455,595 640,510 410,360 120,440"/>
+
+            <!-- 正面投影：已知部分 -->
+            <line class="given" x1="120" x2="210" y1="220" y2="295"/>
+            <line class="given" x1="120" x2="410" y1="220" y2="105"/>
+
+            <!-- 辅助作图线 -->
+            <g id="auxGroup">
+              <!-- 求 c′ -->
+              <line class="aux-line drawable" id="c1" pathLength="1" x1="455" x2="327.633" y1="595" y2="382.722"/>
+              <line class="projector drawable" id="proj1" pathLength="1" x1="327.633" x2="327.633" y1="382.722" y2="137.663"/>
+              <line class="aux-line drawable" id="line1c" pathLength="1" x1="327.633" x2="455" y1="137.663" y2="243.802"/>
+
+              <!-- 求 d′ -->
+              <line class="aux-line drawable" id="extB2" pathLength="1" x1="210" x2="229.882" y1="590" y2="623.136"/>
+              <line class="aux-line drawable" id="d2" pathLength="1" x1="640" x2="229.882" y1="510" y2="623.136"/>
+              <line class="aux-line drawable" id="extB2Front" pathLength="1" x1="210" x2="229.882" y1="295" y2="311.568"/>
+              <line class="projector drawable" id="proj2" pathLength="1" x1="229.882" x2="229.882" y1="623.136" y2="311.568"/>
+              <line class="aux-line drawable" id="line2d" pathLength="1" x1="229.882" x2="640" y1="311.568" y2="148.935"/>
+            </g>
+
+            <!-- 最终补画线 -->
+            <g id="resultGroup">
+              <line class="result-line drawable" id="resultBC" pathLength="1" x1="210" x2="455" y1="295" y2="243.802"/>
+              <line class="result-line drawable" id="resultCD" pathLength="1" x1="455" x2="640" y1="243.802" y2="148.935"/>
+              <line class="result-line drawable" id="resultDE" pathLength="1" x1="640" x2="410" y1="148.935" y2="105"/>
+            </g>
+
+            <!-- 已知点 -->
+            <g id="knownPointGroup">
+              <circle class="point" cx="120" cy="220" r="2.8"/>
+              <circle class="point" cx="210" cy="295" r="2.8"/>
+              <circle class="point" cx="410" cy="105" r="2.8"/>
+              <circle class="point" cx="120" cy="440" r="2.8"/>
+              <circle class="point" cx="210" cy="590" r="2.8"/>
+              <circle class="point" cx="455" cy="595" r="2.8"/>
+              <circle class="point" cx="640" cy="510" r="2.8"/>
+              <circle class="point" cx="410" cy="360" r="2.8"/>
+            </g>
+
+            <!-- 动态出现的点 -->
+            <g id="dynamicPointGroup">
+              <circle class="point aux" cx="327.633" cy="382.722" id="pt1" opacity="0" r="3.2"/>
+              <circle class="point aux" cx="327.633" cy="137.663" id="pt1p" opacity="0" r="3.2"/>
+              <circle class="point aux" cx="229.882" cy="623.136" id="pt2" opacity="0" r="3.2"/>
+              <circle class="point aux" cx="229.882" cy="311.568" id="pt2p" opacity="0" r="3.2"/>
+              <circle class="point result" cx="455" cy="243.802" id="ptCp" opacity="0" r="4.2"/>
+              <circle class="point result" cx="640" cy="148.935" id="ptDp" opacity="0" r="4.2"/>
+            </g>
+
+            <!-- 已知点名 -->
+            <g class="label" id="knownLabelGroup">
+              <text x="94" y="212">a′</text>
+              <text x="181" y="288">b′</text>
+              <text x="413" y="96">e′</text>
+              <text x="98" y="448">a</text>
+              <text x="202" y="609">b</text>
+              <text x="455" y="616">c</text>
+              <text x="646" y="510">d</text>
+              <text x="414" y="354">e</text>
+            </g>
+
+            <!-- 动态出现的点名 -->
+            <g class="label" id="dynamicLabelGroup">
+              <text class="label aux" id="label1" opacity="0" x="305" y="400">1</text>
+              <text class="label aux" id="label1p" opacity="0" x="302" y="131">1′</text>
+              <text class="label aux" id="label2" opacity="0" x="205" y="640">2</text>
+              <text class="label aux" id="label2p" opacity="0" x="238" y="326">2′</text>
+              <text class="label result" id="labelCp" opacity="0" x="458" y="226">c′</text>
+              <text class="label result" id="labelDp" opacity="0" x="645" y="144">d′</text>
+            </g>
+
+            <!-- 参照线高亮 -->
+            <line class="ref-line" id="refAB" x1="120" x2="210" y1="440" y2="590"/>
+            <line class="ref-line" id="refABFront" x1="120" x2="210" y1="220" y2="295"/>
+            <line class="ref-line" id="refAE" x1="120" x2="410" y1="440" y2="360"/>
+            <line class="ref-line" id="refAEFront" x1="120" x2="410" y1="220" y2="105"/>
+
+            <!-- 完成后整体闪烁 -->
+            <path d="M120,220 L210,295 L455,243.802 L640,148.935 L410,105 Z" fill="none" id="finalPulse" opacity="0" stroke="#d93025" stroke-linejoin="round" stroke-width="9"/>
+          </svg>
+        </div>
+
+        <div aria-live="polite" class="caption">
+          <div class="caption-step" id="captionStep">已知条件</div>
+          <div class="caption-text" id="captionText">水平投影 abcde 已知；正面投影已知 a′、b′、e′。</div>
+          <div class="caption-proof" id="captionProof">A、B、E 三个不共线点确定五边形所在平面，C、D 是该平面上的点。</div>
+        </div>
+
+        <div class="controls">
+          <div class="button-row">
+            <button class="btn" id="resetBtn" title="回到初始状态" type="button">重置</button>
+            <button class="btn" id="prevBtn" title="查看上一步完成状态" type="button">上一步</button>
+            <button class="btn primary" id="playBtn" title="播放或暂停" type="button">暂停</button>
+            <button class="btn" id="nextBtn" title="播放下一步" type="button">下一步</button>
+            <button class="btn answer" id="answerBtn" title="直接显示最终答案" type="button">看答案</button>
+          </div>
+
+          <div class="timeline">
+            <input aria-label="动画进度" id="progress" max="1000" min="0" type="range" value="0">
+            <span class="time" id="timeText">0.0 / 0.0 s</span>
+          </div>
+
+          <div class="options">
+            <label>速度
+              <select id="speed">
+                <option value="0.5">0.5×</option>
+                <option selected value="1">1×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+              </select>
+            </label>
+            <label><input id="loop" type="checkbox">循环</label>
+            <label><input checked id="showAux" type="checkbox">辅助线</label>
+            <label><input checked id="showProjector" type="checkbox">投影连线</label>
+            <label><input checked id="showLabels" type="checkbox">标注</label>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card side-card">
+        <h2>作图步骤</h2>
+        <p>点击任一步骤，可从该步骤开始单独演示。</p>
+        <ol class="step-list" id="stepList"></ol>
+
+        <div class="principle">
+          <h3>严谨性依据</h3>
+          <p id="principleText">五边形是平面图形。平面内过一点作已知直线的平行线，该直线仍属于这个平面；平行线的同名投影保持平行。</p>
+        </div>
+
+        <div aria-label="图例" class="legend">
+          <div class="legend-item"><span class="legend-line"></span>已知投影</div>
+          <div class="legend-item"><span class="legend-line result"></span>补画结果</div>
+          <div class="legend-item"><span class="legend-line aux"></span>辅助线</div>
+          <div class="legend-item"><span class="legend-line proj"></span>投影连线</div>
+          <div class="legend-item"><span class="legend-line ref"></span>当前参照线</div>
+        </div>
+
+        <div class="note">
+          实际制图时，辅助线和投影连线应画细实线，求出结果后再加粗轮廓。本页面用颜色区分各线，橙色闪烁只用于提示当前参照线。
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const steps = [
+        {
+          title: '已知条件',
+          desc: '水平投影 abcde；正面投影 a′、b′、e′。',
+          caption: '水平投影 abcde 已知；正面投影已知 a′、b′、e′。',
+          proof: 'A、B、E 三个不共线点确定五边形所在平面，C、D 是该平面上的点。',
+          principle: '五边形 ABCDE 是平面图形。A、B、E 三点确定平面，因此可利用“平面上取点”求 C、D 的正面投影。',
+          duration: 1.2
+        },
+        {
+          title: '作 c1 ∥ ab，交 ae 于 1',
+          desc: '在水平投影中建立求 c′ 的辅助线。',
+          caption: '过 c 作 c1 ∥ ab，交 ae 于辅助点 1。',
+          proof: '空间辅助线过 C 且平行于 AB；因为 AB 在平面内，所以该辅助线也在平面内。',
+          principle: '设空间辅助线 L₁ 过 C 且平行于 AB。由于 C∈平面、AB⊂平面，因此 L₁⊂平面。其水平投影必过 c 且平行于 ab。',
+          duration: 2.4
+        },
+        {
+          title: '由 1 上投得到 1′',
+          desc: '点 1 在 AE 上，所以 1′ 在 a′e′ 上。',
+          caption: '由点 1 作投影连线，与 a′e′ 相交得到 1′。',
+          proof: '点 1 属于空间直线 AE，因此它的正面投影 1′ 必属于 a′e′。',
+          principle: '辅助线 L₁ 与 AE 共面且不平行，二者在空间相交。交点的水平投影是 c1 与 ae 的交点 1；其正面投影必须位于 a′e′ 上。',
+          duration: 1.8
+        },
+        {
+          title: '过 1′ 作 ∥ a′b′，求 c′',
+          desc: '辅助线与 c 的投影连线相交。',
+          caption: '过 1′ 作 1′c′ ∥ a′b′，与过 c 的投影连线交于 c′。',
+          proof: '空间辅助线 C1 ∥ AB，所以其正面投影 1′c′ ∥ a′b′。',
+          principle: 'c′ 同时受两个条件约束：它必须在过 c 的投影连线上，也必须在辅助线 C1 的正面投影上。两线相交，唯一确定 c′。',
+          duration: 2.3
+        },
+        {
+          title: '延长 ab，作 d2 ∥ ae，交于 2',
+          desc: '辅助点 2 位于 ab 的延长线上。',
+          caption: '延长 ab；过 d 作 d2 ∥ ae，交 ab 的延长线于辅助点 2。',
+          proof: '空间辅助线过 D 且平行于 AE，因此它与 AB 共面并相交于点 2。',
+          principle: '设空间辅助线 L₂ 过 D 且平行于 AE。L₂ 与 AB 都属于五边形所在平面，且二者不平行，所以必有空间交点；其水平投影就是 2。',
+          duration: 2.8
+        },
+        {
+          title: '由 2 上投得到 2′',
+          desc: '点 2 在 AB 延长线上，所以 2′ 在 a′b′ 延长线上。',
+          caption: '延长 a′b′；由点 2 作投影连线，与其延长线相交得到 2′。',
+          proof: '点 2 属于空间直线 AB 的延长线，因此 2′ 必属于 a′b′ 的延长线。',
+          principle: '投影连线保证 2 与 2′ 的横向位置对应；点 2 属于 AB，又保证 2′ 位于 a′b′ 的延长线上。两条约束共同确定 2′。',
+          duration: 2.4
+        },
+        {
+          title: '过 2′ 作 ∥ a′e′，求 d′',
+          desc: '辅助线与 d 的投影连线相交。',
+          caption: '过 2′ 作 2′d′ ∥ a′e′，与过 d 的投影连线交于 d′。',
+          proof: '空间辅助线 D2 ∥ AE，所以其正面投影 2′d′ ∥ a′e′。',
+          principle: 'd′ 必须同时位于过 d 的投影连线和辅助线 D2 的正面投影上，因此两线交点就是唯一的 d′。',
+          duration: 2.3
+        },
+        {
+          title: '连接 b′c′d′e′',
+          desc: '按空间五边形的顶点顺序补全。',
+          caption: '依次连接 b′c′、c′d′、d′e′，正面投影补全。',
+          proof: '空间顶点顺序是 A→B→C→D→E→A，所以正面投影也应按相同顺序连接。',
+          principle: '投影不改变图形的邻接关系。求出 c′、d′ 后，应补画 b′c′、c′d′、d′e′，不能跳点或改变连接顺序。',
+          duration: 3.2
+        }
+      ];
+
+      // 每一步内的动画元素；start、duration 均为相对于该步骤起点的秒数。
+      const localItems = [
+        { id: 'refAB', step: 1, start: 0.0, duration: 0.7, type: 'pulse' },
+        { id: 'c1', step: 1, start: 0.5, duration: 1.2, type: 'line' },
+        { id: 'pt1', step: 1, start: 1.7, duration: 0.3, type: 'point' },
+        { id: 'label1', step: 1, start: 1.8, duration: 0.3, type: 'fade' },
+
+        { id: 'proj1', step: 2, start: 0.0, duration: 1.1, type: 'line' },
+        { id: 'pt1p', step: 2, start: 1.1, duration: 0.3, type: 'point' },
+        { id: 'label1p', step: 2, start: 1.2, duration: 0.3, type: 'fade' },
+
+        { id: 'refABFront', step: 3, start: 0.0, duration: 0.7, type: 'pulse' },
+        { id: 'line1c', step: 3, start: 0.5, duration: 1.2, type: 'line' },
+        { id: 'ptCp', step: 3, start: 1.7, duration: 0.3, type: 'point' },
+        { id: 'labelCp', step: 3, start: 1.8, duration: 0.3, type: 'fade' },
+
+        { id: 'refAE', step: 4, start: 0.0, duration: 0.7, type: 'pulse' },
+        { id: 'extB2', step: 4, start: 0.4, duration: 0.5, type: 'line' },
+        { id: 'd2', step: 4, start: 0.8, duration: 1.2, type: 'line' },
+        { id: 'pt2', step: 4, start: 2.0, duration: 0.3, type: 'point' },
+        { id: 'label2', step: 4, start: 2.1, duration: 0.3, type: 'fade' },
+
+        { id: 'extB2Front', step: 5, start: 0.0, duration: 0.6, type: 'line' },
+        { id: 'proj2', step: 5, start: 0.5, duration: 1.2, type: 'line' },
+        { id: 'pt2p', step: 5, start: 1.7, duration: 0.3, type: 'point' },
+        { id: 'label2p', step: 5, start: 1.8, duration: 0.3, type: 'fade' },
+
+        { id: 'refAEFront', step: 6, start: 0.0, duration: 0.7, type: 'pulse' },
+        { id: 'line2d', step: 6, start: 0.5, duration: 1.2, type: 'line' },
+        { id: 'ptDp', step: 6, start: 1.7, duration: 0.3, type: 'point' },
+        { id: 'labelDp', step: 6, start: 1.8, duration: 0.3, type: 'fade' },
+
+        { id: 'resultBC', step: 7, start: 0.0, duration: 0.8, type: 'line' },
+        { id: 'resultCD', step: 7, start: 0.7, duration: 0.9, type: 'line' },
+        { id: 'resultDE', step: 7, start: 1.5, duration: 0.9, type: 'line' },
+        { id: 'finalPulse', step: 7, start: 2.3, duration: 0.8, type: 'pulse' }
+      ];
+
+      const $ = (id) => document.getElementById(id);
+      const stepList = $('stepList');
+      const progress = $('progress');
+      const timeText = $('timeText');
+      const playBtn = $('playBtn');
+      const status = $('status');
+      const statusText = $('statusText');
+      const speedSelect = $('speed');
+      const loopBox = $('loop');
+
+      // 计算每一步的全局起止时间。
+      let acc = 0;
+      const stepStart = [];
+      const stepEnd = [];
+      steps.forEach((step) => {
+        stepStart.push(acc);
+        acc += step.duration;
+        stepEnd.push(acc);
+      });
+      const total = acc;
+
+      const items = localItems.map((item) => {
+        const el = $(item.id);
+        return {
+          ...item,
+          el,
+          globalStart: stepStart[item.step] + item.start,
+          globalEnd: stepStart[item.step] + item.start + item.duration,
+          baseR: el && el.tagName === 'circle' ? Number(el.getAttribute('r')) : 0
+        };
+      });
+
+      // 生成右侧步骤列表。
+      const stepEls = steps.map((step, index) => {
+        const li = document.createElement('li');
+        li.className = 'step-item';
+        li.tabIndex = 0;
+        li.setAttribute('role', 'button');
+        li.setAttribute('aria-label', `播放第 ${index} 步：${step.title}`);
+        li.innerHTML = `
+          <span class="step-num">${index}</span>
+          <span>
+            <span class="step-title">${step.title}</span>
+            <span class="step-desc">${step.desc}</span>
+          </span>
+        `;
+        li.addEventListener('click', () => playStep(index));
+        li.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            playStep(index);
+          }
+        });
+        stepList.appendChild(li);
+        return li;
+      });
+
+      let currentTime = 0;
+      let playing = false;
+      let lastTimestamp = null;
+      let stopAt = total;
+      let rafId = null;
+      let loopTimer = null;
+      let speed = 1;
+
+      const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
+      const easeInOut = (p) => p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      const easeOut = (p) => 1 - Math.pow(1 - p, 3);
+
+      function getCurrentStep(t) {
+        for (let i = steps.length - 1; i >= 0; i--) {
+          if (t >= stepStart[i]) return i;
+        }
+        return 0;
+      }
+
+      function render(t) {
+        const active = getCurrentStep(Math.min(t, total));
+
+        items.forEach((item) => {
+          const raw = clamp((t - item.globalStart) / item.duration);
+          const p = item.type === 'pulse' ? raw : easeInOut(raw);
+
+          if (item.type === 'line') {
+            item.el.style.strokeDashoffset = String(1 - p);
+            item.el.style.visibility = raw > 0 ? 'visible' : 'hidden';
+          } else if (item.type === 'point') {
+            const pop = easeOut(raw);
+            item.el.style.opacity = String(pop);
+            item.el.setAttribute('r', String(item.baseR * (0.35 + 0.65 * pop)));
+          } else if (item.type === 'fade') {
+            item.el.style.opacity = String(easeOut(raw));
+          } else if (item.type === 'pulse') {
+            item.el.style.opacity = String(Math.sin(Math.PI * p) * 0.82);
+          }
+        });
+
+        // 最后一步开始后，辅助线逐渐变淡，突出红色结果。
+        const fade = clamp((t - stepStart[7]) / 0.8);
+        $('auxGroup').style.opacity = String(1 - 0.45 * fade);
+
+        // 更新文字说明。
+        const step = steps[active];
+        $('captionStep').textContent = active === 0 ? '已知条件' : `第 ${active} 步 / 共 ${steps.length - 1} 步`;
+        $('captionText').textContent = step.caption;
+        $('captionProof').textContent = step.proof;
+        $('principleText').textContent = step.principle;
+
+        // 更新步骤列表及每一步的局部进度。
+        stepEls.forEach((el, index) => {
+          const local = clamp((t - stepStart[index]) / steps[index].duration);
+          el.style.setProperty('--p', String(local));
+          el.classList.toggle('active', index === active);
+          el.classList.toggle('done', t >= stepEnd[index] - 0.001);
+        });
+
+        progress.value = String(Math.round((t / total) * 1000));
+        timeText.textContent = `${t.toFixed(1)} / ${total.toFixed(1)} s`;
+
+        if (t >= total - 0.001) {
+          status.className = 'status done';
+          statusText.textContent = '演示完成';
+        } else if (playing) {
+          status.className = 'status playing';
+          statusText.textContent = '正在演示';
+        } else {
+          status.className = 'status';
+          statusText.textContent = '已暂停';
+        }
+      }
+
+      function cancelLoopTimer() {
+        if (loopTimer) {
+          clearTimeout(loopTimer);
+          loopTimer = null;
+        }
+      }
+
+      function pause() {
+        playing = false;
+        lastTimestamp = null;
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+        playBtn.textContent = currentTime >= total - 0.001 ? '重播' : '播放';
+        render(currentTime);
+      }
+
+      function finish() {
+        playing = false;
+        lastTimestamp = null;
+        rafId = null;
+        playBtn.textContent = '重播';
+        render(currentTime);
+
+        if (loopBox.checked && Math.abs(currentTime - total) < 0.001) {
+          cancelLoopTimer();
+          loopTimer = setTimeout(() => {
+            currentTime = 0;
+            render(0);
+            playAll();
+          }, 1500);
+        }
+      }
+
+      function tick(timestamp) {
+        if (!playing) return;
+        if (lastTimestamp === null) lastTimestamp = timestamp;
+        const delta = ((timestamp - lastTimestamp) / 1000) * speed;
+        lastTimestamp = timestamp;
+        currentTime = Math.min(currentTime + delta, stopAt);
+        render(currentTime);
+
+        if (currentTime >= stopAt - 0.0001) {
+          finish();
+          return;
+        }
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function start(target) {
+        cancelLoopTimer();
+        stopAt = target;
+        playing = true;
+        lastTimestamp = null;
+        playBtn.textContent = '暂停';
+        render(currentTime);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function playAll() {
+        if (currentTime >= total - 0.001) currentTime = 0;
+        start(total);
+      }
+
+      function playStep(index) {
+        cancelLoopTimer();
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+        currentTime = stepStart[index];
+        render(currentTime);
+        if (index === 0) {
+          pause();
+          return;
+        }
+        start(stepEnd[index] - 0.001);
+      }
+
+      function showPrevious() {
+        cancelLoopTimer();
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+        const active = getCurrentStep(currentTime);
+        const target = Math.max(0, active - 1);
+        currentTime = target === 0 ? 0 : stepEnd[target] - 0.001;
+        pause();
+      }
+
+      function showNext() {
+        const active = getCurrentStep(currentTime);
+        if (active >= steps.length - 1) {
+          currentTime = total;
+          pause();
+          return;
+        }
+        playStep(active + 1);
+      }
+
+      function showAnswer() {
+        cancelLoopTimer();
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+        currentTime = total;
+        pause();
+      }
+
+      function reset() {
+        cancelLoopTimer();
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+        currentTime = 0;
+        pause();
+      }
+
+      function togglePlay() {
+        if (playing) pause();
+        else playAll();
+      }
+
+      playBtn.addEventListener('click', togglePlay);
+      $('resetBtn').addEventListener('click', reset);
+      $('prevBtn').addEventListener('click', showPrevious);
+      $('nextBtn').addEventListener('click', showNext);
+      $('answerBtn').addEventListener('click', showAnswer);
+
+      progress.addEventListener('input', () => {
+        cancelLoopTimer();
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+        playing = false;
+        currentTime = (Number(progress.value) / 1000) * total;
+        playBtn.textContent = currentTime >= total - 0.001 ? '重播' : '播放';
+        render(currentTime);
+      });
+
+      speedSelect.addEventListener('change', () => {
+        speed = Number(speedSelect.value);
+      });
+
+      $('showAux').addEventListener('change', (event) => {
+        $('auxGroup').style.display = event.target.checked ? '' : 'none';
+      });
+
+      $('showProjector').addEventListener('change', (event) => {
+        $('projectorGroup').style.display = event.target.checked ? '' : 'none';
+      });
+
+      $('showLabels').addEventListener('change', (event) => {
+        const value = event.target.checked ? '' : 'none';
+        $('knownLabelGroup').style.display = value;
+        $('dynamicLabelGroup').style.display = value;
+      });
+
+      document.addEventListener('keydown', (event) => {
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (['INPUT', 'SELECT', 'BUTTON'].includes(tag)) return;
+        if (event.key === ' ') {
+          event.preventDefault();
+          togglePlay();
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          showNext();
+        } else if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          showPrevious();
+        } else if (event.key === 'Home') {
+          event.preventDefault();
+          reset();
+        } else if (event.key === 'End') {
+          event.preventDefault();
+          showAnswer();
+        }
+      });
+
+      render(0);
+
+      // 页面打开后自动播放一次；系统开启“减少动态效果”时保持静止。
+      const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduceMotion) {
+        setTimeout(() => {
+          if (!playing && currentTime === 0) playAll();
+        }, 700);
+      }
+    })();
+  </script>
+</body>
+</html>
