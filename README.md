@@ -10,6 +10,17 @@
 - 也可以直接下载 `index.html` 用浏览器打开（双击即可，无需联网、无需构建）。
 - 网址后加 `#s5` 可直接跳到第 5 步（`#s0` ~ `#s10`）。
 
+## 演示合集
+
+| 演示 | 内容 | 链接 |
+|---|---|---|
+| 圆弧连接分步演示 | 由 R18、R56、R35、R36 四段圆弧补全平面图形，1:1 可打印 | [首页](https://rallait.github.io/arc-connection-demo/) |
+| 圆柱的投影与表面取点 | 求圆柱水平投影及 A、B、C、D 的其余两投影；含可旋转三维对照 | [cylinder-projection.html](https://rallait.github.io/arc-connection-demo/cylinder-projection.html) |
+| 四棱台的三面投影与表面取点 | 作四棱台侧面投影及 A、B、C 的其余两投影；三种取点方法 | [frustum-projection.html](https://rallait.github.io/arc-connection-demo/frustum-projection.html) |
+| 五边形 ABCDE 投影补全 | 用平面内平行线法逐步求 c′、d′；可暂停、调速、逐步回看 | [pentagon-projection.html](https://rallait.github.io/arc-connection-demo/pentagon-projection.html) |
+
+后三个页面来自资料库中保存的机械制图（画法几何）演示，已去除平台专用脚本与节点标记，可离线直接打开。资料库里每组各有一份内容相同的副本，本仓库只保留一份。
+
 ## 题目分析（画图顺序的依据）
 
 | 类别 | 线段 | 确定条件 |
@@ -70,7 +81,10 @@
 
 ```
 .
-├── index.html   # 全部内容：SVG 画布 + 步骤说明 + 交互逻辑，无外部依赖
+├── index.html                  # 圆弧连接演示（首页），单文件无外部依赖
+├── cylinder-projection.html    # 圆柱的投影与表面取点
+├── frustum-projection.html     # 四棱台的三面投影与表面取点
+├── pentagon-projection.html    # 五边形 ABCDE 投影补全
 └── README.md
 ```
 
