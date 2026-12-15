@@ -6,8 +6,8 @@
 
 ## 在线预览
 
-- 直接下载 `index.html` 用浏览器打开即可（双击即可，无需联网、无需构建）。
-- 若仓库已开启 GitHub Pages，访问 `https://<用户名>.github.io/<仓库名>/`。
+- **在线演示**：<https://rallait.github.io/arc-connection-demo/>
+- 也可以直接下载 `index.html` 用浏览器打开（双击即可，无需联网、无需构建）。
 - 网址后加 `#s5` 可直接跳到第 5 步（`#s0` ~ `#s10`）。
 
 ## 题目分析（画图顺序的依据）
