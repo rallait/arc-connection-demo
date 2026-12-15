@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>平面图形画法（圆弧连接）分步演示 · R18/R36/R56/R35</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#ffffff; --ink:#1f2937; --sub:#6b7280; --line:#e5e7eb;
+  --known:#111827; --track1:#e11d48; --track2:#2563eb; --conn:#059669;
+  --arc18:#d97706; --arc56:#7c3aed; --arc35:#0891b2; --arc36:#db2777;
+  --pt:#ef4444; --grid:#eef0f3; --grid2:#e2e5ea;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;}
+header{background:#fff;border-bottom:1px solid var(--line);padding:18px 24px}
+header h1{margin:0 0 6px;font-size:20px}
+header p{margin:0;color:var(--sub);font-size:13.5px;line-height:1.7}
+header b{color:var(--ink)}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16px 24px 28px;max-width:1480px;margin:0 auto}
+@media (max-width:1080px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+.canvas-card{padding:12px;display:flex;flex-direction:column;gap:10px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+button:hover{background:#f9fafb}
+button.primary{background:#111827;color:#fff;border-color:#111827}
+button:disabled{opacity:.4;cursor:not-allowed}
+.toolbar .sp{flex:1}
+.toolbar label{display:inline-flex;align-items:center;gap:5px;color:var(--sub);cursor:pointer}
+svg{width:100%;height:auto;display:block;background:#fff;border-radius:6px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--sub);padding:2px 4px}
+.legend i{display:inline-block;width:22px;height:0;border-top-width:3px;border-top-style:solid;vertical-align:middle;margin-right:6px}
+.steps{padding:14px 14px 6px;max-height:calc(100vh - 150px);overflow:auto}
+.step{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;transition:.15s}
+.step:hover{border-color:#cbd5e1}
+.step.active{border-color:#111827;box-shadow:0 1px 0 #111827 inset}
+.step .t{display:flex;gap:8px;align-items:baseline;font-size:14px;font-weight:600}
+.step .n{flex:none;width:22px;height:22px;border-radius:50%;background:#f3f4f6;color:var(--sub);
+  font-size:12px;display:grid;place-items:center;font-weight:700}
+.step.active .n{background:#111827;color:#fff}
+.step.done .n{background:#e5e7eb;color:#111827}
+.step .d{display:none;margin-top:8px;font-size:13px;line-height:1.75;color:#374151}
+.step.active .d{display:block}
+.step .d .k{background:#f3f4f6;border-radius:4px;padding:1px 5px;font-family:Consolas,Menlo,monospace;font-size:12.5px}
+.step .d .trk{font-weight:600}
+.step .d .trk.t1{color:var(--track1)} .step .d .trk.t2{color:var(--track2)}
+.step .d ul{margin:6px 0 0;padding-left:18px}
+.step .d li{margin:3px 0}
+.notes{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.notes .card{padding:14px 16px}
+.notes h3{margin:0 0 8px;font-size:15px}
+.notes table{width:100%;border-collapse:collapse;font-size:13px}
+.notes td,.notes th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.notes th{background:#f9fafb;font-weight:600}
+.notes p{margin:6px 0;font-size:13px;line-height:1.75;color:#374151}
+.tag{display:inline-block;border-radius:99px;padding:1px 8px;font-size:12px;margin-right:4px}
+.tag.k{background:#eef2ff;color:#3730a3} .tag.m{background:#fef3c7;color:#92400e} .tag.c{background:#dcfce7;color:#166534}
+/* svg classes */
+.grid1{stroke:var(--grid);stroke-width:.15}
+.grid2{stroke:var(--grid2);stroke-width:.25}
+.known{stroke:var(--known);stroke-width:.9;fill:none}
+.thin{stroke:var(--known);stroke-width:.35;fill:none}
+.center{stroke:#64748b;stroke-width:.25;stroke-dasharray:4 1 .8 1;fill:none}
+.helper{stroke:#94a3b8;stroke-width:.3;stroke-dasharray:2.2 1.2;fill:none}
+.track1{stroke:var(--track1);stroke-width:.4;stroke-dasharray:2.4 1.1;fill:none}
+.track2{stroke:var(--track2);stroke-width:.4;stroke-dasharray:2.4 1.1;fill:none}
+.link{stroke:#0f766e;stroke-width:.3;stroke-dasharray:1.2 .9;fill:none}
+.conn{stroke-width:.9;fill:none}
+.c18{stroke:var(--arc18)} .c56{stroke:var(--arc56)} .c35{stroke:var(--arc35)} .c36{stroke:var(--arc36)}
+.final .conn{stroke:var(--known);stroke-width:1.1}
+.final:not(.keep) .helper,.final:not(.keep) .track1,.final:not(.keep) .track2,
+.final:not(.keep) .link,.final:not(.keep) .r18full,.final:not(.keep) .dimhide{opacity:0 !important}
+.r18full{stroke:var(--arc18);stroke-width:.35;fill:none;stroke-dasharray:1.6 1}
+.pt{fill:var(--pt)}
+.ptc{fill:#fff;stroke:var(--pt);stroke-width:.35}
+.cen{fill:none;stroke:#0f766e;stroke-width:.35}
+.lbl{font-size:3.6px;fill:#111827;font-weight:600}
+.lbl.s{font-size:3px;fill:#475569;font-weight:500}
+.lbl.t1{fill:var(--track1)} .lbl.t2{fill:var(--track2)}
+.dim{stroke:#64748b;stroke-width:.25;fill:none}
+.dimarrow{stroke:#64748b;stroke-width:.2;fill:#64748b}
+.dimt{font-size:3.1px;fill:#475569}
+.node{transition:opacity .35s ease}
+.draw{transition:stroke-dashoffset .9s cubic-bezier(.3,.7,.3,1),opacity .35s ease}
+@media print{
+  body{background:#fff}
+  header,.toolbar,.steps,.legend,.notes{display:none}
+  .wrap{display:block;padding:0;max-width:none}
+  .card{border:none}
+  svg{width:168mm;height:112mm}
+  .node,.draw{transition:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>平面图形画法 · 圆弧连接分步演示</h1>
+  <p><b>题目：</b>参照标注在左图中的尺寸（R18、R36、R56、R35），按 <b>1:1</b> 的比例在指定位置画全图形。<br>
+  <b>已知（指定位置已给出）：</b>底板 60×11；同心圆 Φ24、Φ12（圆心 O，距底板左边 12.5、距底板上边 51）。<br>
+  <b>作图方法：</b>先画已知线段 → 再画中间线段（R56）→ 最后画连接线段（R35、R36）。每段圆弧都是「找圆心 → 找切点 → 画弧」。</p>
+  <p><b>说明：</b>图中单位为 mm，网格 5 mm/格；打印本页面时选择「实际大小 / 100%」即可得到 1:1 图样。</p>
+</header>
+
+<div class="wrap">
+  <div class="card canvas-card">
+    <div class="toolbar">
+      <button id="btnPrev">◀ 上一步</button>
+      <button id="btnNext" class="primary">下一步 ▶</button>
+      <button id="btnPlay">▶ 自动播放</button>
+      <button id="btnReset">⟲ 重置</button>
+      <span class="sp"></span>
+      <label><input type="checkbox" id="keepHelper"> 描深后保留辅助线</label>
+      <label>速度 <input type="range" id="speed" min="0.5" max="3" step="0.5" value="1.5"></label>
+    </div>
+    <svg id="stage" viewBox="-50 -80 168 112" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="legend">
+      <span><i style="border-color:var(--known)"></i>已知线段</span>
+      <span><i style="border-color:var(--track1);border-top-style:dashed"></i>轨迹①（相切）</span>
+      <span><i style="border-color:var(--track2);border-top-style:dashed"></i>轨迹②（定位/过点）</span>
+      <span><i style="border-color:var(--arc18)"></i>R18</span>
+      <span><i style="border-color:var(--arc56)"></i>R56</span>
+      <span><i style="border-color:var(--arc35)"></i>R35</span>
+      <span><i style="border-color:var(--arc36)"></i>R36</span>
+    </div>
+  </div>
+
+  <div class="card steps" id="steps"></div>
+
+  <div class="notes">
+    <div class="card">
+      <h3>一、线段分析（画图顺序的依据）</h3>
+      <table>
+        <tr><th>类别</th><th>线段</th><th>确定条件</th></tr>
+        <tr><td><span class="tag k">已知</span></td><td>底板 60×11、Φ24、Φ12、R18 圆弧</td><td>圆心 O、半径 18 均已知，可直接画</td></tr>
+        <tr><td><span class="tag m">中间</span></td><td>R56 圆弧</td><td>① 与 R18 <b>内切</b>；② 圆心在<b>底板左边延长线</b>上</td></tr>
+        <tr><td><span class="tag c">连接</span></td><td>R35 圆弧</td><td>① 与 R56 <b>外切</b>；② 过底板<b>右上角 B</b></td></tr>
+        <tr><td><span class="tag c">连接</span></td><td>R36 圆弧</td><td>① 与 R18 <b>外切</b>；② 过底板<b>左上角 A</b></td></tr>
+      </table>
+      <p>规律：<b>已知线段 → 中间线段 → 连接线段</b>，顺序不能颠倒，因为后一段的圆心要用到前一段的圆心。</p>
+    </div>
+    <div class="card">
+      <h3>二、圆弧连接的三个轨迹（核心口诀）</h3>
+      <p><b>1. 与已知圆弧相切</b> → 连接弧圆心在已知弧的<b>同心圆</b>上：<br>
+      外切：半径 <b>R＋r</b>；内切：半径 <b>R－r</b>（大减小）。</p>
+      <p><b>2. 与已知直线相切</b> → 圆心在与该直线<b>平行且相距 R</b> 的直线上。</p>
+      <p><b>3. 过已知点</b> → 圆心在以该点为圆心、<b>R</b> 为半径的圆上。</p>
+      <p>两条轨迹的<b>交点</b>就是连接弧圆心；再连圆心线，<b>交点即切点</b>（外切取连心线与已知弧的交点，内切取连心线延长线与已知弧的交点）。</p>
+    </div>
+    <div class="card">
+      <h3>三、本题数据核对</h3>
+      <table>
+        <tr><th>项目</th><th>数值</th></tr>
+        <tr><td>C56 圆心</td><td>(0, 15.11)，|C56O| = 56−18 = <b>38</b></td></tr>
+        <tr><td>C35 圆心</td><td>(90.99, 16.26)，|C35C56| = 35+56 = <b>91</b>，|C35B| = <b>35</b></td></tr>
+        <tr><td>C36 圆心</td><td>(−30.77, 18.69)，|C36O| = 36+18 = <b>54</b>，|C36A| = <b>36</b></td></tr>
+        <tr><td>切点</td><td>T1(18.42, 68.00)、T2(56.00, 15.82)、T3(−1.92, 40.23)</td></tr>
+      </table>
+      <p style="color:#6b7280">说明：参考图上 R56 圆弧右端比理论位置偏右约 1.5 mm（印刷图本身的绘制误差）。按上述步骤作图，可得到严格 1:1、圆弧光滑相切的图形。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- 1. 几何计算（单位 mm，原点 = 底板左上角 A，y 向上） ---------- */
+const W=60,H=11,O={x:12.5,y:51},R18=18,R12=12,R6=6,R56=56,R36=36,R35=35;
+const A={x:0,y:0},B={x:W,y:0};
+const add=(p,q)=>({x:p.x+q.x,y:p.y+q.y}),sub=(p,q)=>({x:p.x-q.x,y:p.y-q.y});
+const mul=(p,k)=>({x:p.x*k,y:p.y*k}),len=p=>Math.hypot(p.x,p.y),unit=p=>mul(p,1/len(p));
+const ang=(c,p)=>Math.atan2(p.y-c.y,p.x-c.x);
+function isect(c1,r1,c2,r2){
+  const d=len(sub(c2,c1)),a=(r1*r1-r2*r2+d*d)/(2*d),h=Math.sqrt(Math.max(0,r1*r1-a*a));
+  const u=unit(sub(c2,c1)),n={x:-u.y,y:u.x},m=add(c1,mul(u,a));
+  return [add(m,mul(n,h)),sub(m,mul(n,h))];
+}
+const C56={x:0,y:O.y-Math.sqrt((R56-R18)**2-(O.x-0)**2)};
+const C35=isect(C56,R56+R35,B,R35).filter(p=>p.y>0)[0];
+const C36=isect(O,R36+R18,A,R36).filter(p=>p.x<0)[0];
+const T1=add(O,mul(unit(sub(O,C56)),R18));
+const T2=add(C56,mul(unit(sub(C35,C56)),R56));
+const T3=add(O,mul(unit(sub(C36,O)),R18));
+
+/* ---------- 2. SVG 工具 ---------- */
+const SVGNS='http://www.w3.org/2000/svg';
+const stage=document.getElementById('stage');
+const Y=p=>({x:p.x,y:-p.y});               // mm(y向上) -> svg(y向下)
+function el(tag,attrs,cls){const n=document.createElementNS(SVGNS,tag);
+  for(const k in attrs)n.setAttribute(k,attrs[k]); if(cls)n.setAttribute('class',cls); return n;}
+function pts2d(pts){return 'M'+pts.map(p=>{const q=Y(p);return q.x.toFixed(3)+','+q.y.toFixed(3);}).join('L');}
+function arcPts(c,r,a0,a1,n){const out=[];for(let i=0;i<=n;i++){const t=a0+(a1-a0)*i/n;
+  out.push({x:c.x+r*Math.cos(t),y:c.y+r*Math.sin(t)});}return out;}
+function arcPath(c,r,p0,p1,n=90){
+  let a0=ang(c,p0),a1=ang(c,p1);
+  if(a1-a0>Math.PI)a0+=2*Math.PI; else if(a1-a0<-Math.PI)a1+=2*Math.PI;   // 取劣弧
+  return pts2d(arcPts(c,r,a0,a1,n));}
+function seg(p,q){return pts2d([p,q]);}
+function circlePath(c,r,n=120){return pts2d(arcPts(c,r,0,Math.PI*2,n));}
+
+const items=[];           // {step,node,len,kind}
+function addItem(step,node,kind){node.classList.add('node');if(kind==='draw')node.classList.add('draw');
+  stage.appendChild(node);items.push({step,node,len:0,kind});return node;}
+function addPath(step,d,cls,kind='draw'){const n=el('path',{d},cls);return addItem(step,n,kind);}
+function addDot(step,p,r,cls){const q=Y(p);return addItem(step,el('circle',{cx:q.x,cy:q.y,r:r||.9},cls||'pt'),'fade');}
+function addText(step,p,txt,cls,dx,dy){const q=Y(p);const n=el('text',{x:q.x+(dx||0),y:q.y+(dy||0)},cls||'lbl');
+  n.textContent=txt;return addItem(step,n,'fade');}
+function addCross(step,p,s,cls){const q=Y(p);const d=`M${q.x-s},${q.y}h${2*s}M${q.x},${q.y-s}v${2*s}`;
+  return addItem(step,el('path',{d},cls||'cen'),'fade');}
+
+/* 网格 */
+(function(){const g=el('g',{},'');
+  for(let x=-45;x<=115;x+=5){g.appendChild(el('path',{d:`M${x},-80V32`},x%10===0?'grid2':'grid1'));}
+  for(let y=-80;y<=30;y+=5){g.appendChild(el('path',{d:`M-50,${y}H118`},y%10===0?'grid2':'grid1'));}
+  stage.appendChild(g);
+  const t=el('text',{x:-48,y:30},'lbl s');t.textContent='网格 5 mm / 格 · 图样按 1:1 绘制';stage.appendChild(t);})();
+
+/* ---------- 3. 步骤内容 ---------- */
+const S=[];
+function step(title,html){S.push({title,html});}
+step('审题：已知条件与线段分析',
+ `<p>指定位置已给出<b>底板 60×11</b> 与同心圆 <b>Φ24、Φ12</b>（圆心 O）。要补全的是四段圆弧：<b>R18、R56、R35、R36</b>。</p>
+  <ul><li><span class="tag k">已知</span>底板、Φ24、Φ12、<b>R18</b>（圆心 O、半径 18 已知）</li>
+  <li><span class="tag m">中间</span><b>R56</b>：与 R18 内切 + 圆心在底板左边延长线上</li>
+  <li><span class="tag c">连接</span><b>R35</b>：与 R56 外切 + 过右上角 B</li>
+  <li><span class="tag c">连接</span><b>R36</b>：与 R18 外切 + 过左上角 A</li></ul>
+  <p>画图顺序：已知 → 中间 → 连接。</p>`);
+step('画基准线与辅助线',
+ `<p>把<b>底板左边线向上延长</b>（细点画线）——它是 R56 圆心的轨迹线；再过 O 画十字中心线，标出底板左上角 <b>A</b>、右上角 <b>B</b>。</p>
+  <p>提示：辅助线一律用细线，画完轮廓后擦掉。</p>`);
+step('画已知圆弧 R18',
+ `<p>以 <b>O</b> 为圆心、<b>18</b> 为半径画圆（先画细线整圆，便于找切点）。</p>
+  <p>这段圆弧是轮廓的顶部，起点、终点分别是与 R36、R56 的切点 T3、T1。</p>`);
+step('求 R56 的圆心 C56',
+ `<p>R56 与 R18 <b>内切</b> → 两圆心距 = <span class="k">56 − 18 = 38</span>。</p>
+  <ul><li><span class="trk t1">轨迹①</span>：以 O 为圆心、<b>38</b> 为半径画圆（内切取半径差）</li>
+  <li><span class="trk t2">轨迹②</span>：底板左边的延长线</li></ul>
+  <p>两线交点（取下方）即 <b>C56</b>，再连圆心线 C56–O。</p>`);
+step('找切点 T1，画 R56 圆弧',
+ `<p><b>内切</b>：连心线 <b>C56–O 的延长线</b>与 R18 圆弧的交点即切点 <b>T1</b>。</p>
+  <p>以 C56 为圆心、<b>56</b> 为半径，自 T1 向下画弧（弧的终点是与 R35 的切点 T2，下一步求出）。</p>`);
+step('求 R35 的圆心 C35',
+ `<p>R35 与 R56 <b>外切</b> → 两圆心距 = <span class="k">35 + 56 = 91</span>；R35 弧又必须<b>过 B 点</b>。</p>
+  <ul><li><span class="trk t1">轨迹①</span>：以 C56 为圆心、<b>91</b> 为半径画圆（外切取半径和）</li>
+  <li><span class="trk t2">轨迹②</span>：以 B 为圆心、<b>35</b> 为半径画圆（过定点）</li></ul>
+  <p>交点即 <b>C35</b>。</p>`);
+step('找切点 T2，画 R35 圆弧',
+ `<p><b>外切</b>：连心线 <b>C56–C35</b> 与 R56 圆弧的交点即切点 <b>T2</b>。</p>
+  <p>以 C35 为圆心、<b>35</b> 为半径，自 T2 画弧到 <b>B</b> 点，R56 弧到 T2 为止。</p>`);
+step('求 R36 的圆心 C36',
+ `<p>R36 与 R18 <b>外切</b> → 两圆心距 = <span class="k">36 + 18 = 54</span>；R36 弧必须<b>过 A 点</b>。</p>
+  <ul><li><span class="trk t1">轨迹①</span>：以 O 为圆心、<b>54</b> 为半径画圆</li>
+  <li><span class="trk t2">轨迹②</span>：以 A 为圆心、<b>36</b> 为半径画圆</li></ul>
+  <p>交点（取左侧）即 <b>C36</b>。</p>`);
+step('找切点 T3，画 R36 圆弧',
+ `<p><b>外切</b>：连心线 <b>O–C36</b> 与 R18 圆弧的交点即切点 <b>T3</b>。</p>
+  <p>以 C36 为圆心、<b>36</b> 为半径，自 T3 画弧到 <b>A</b> 点，R18 弧只保留 T3–T1 之间的一段。</p>`);
+step('描深轮廓、擦除辅助线',
+ `<p>检查四段圆弧在切点处是否<b>光滑相切</b>（T1、T2、T3），确认无误后：</p>
+  <ul><li>把 R36 – R18 – R56 – R35 描成<b>粗实线</b></li>
+  <li>擦去轨迹圆、连心线、延长线等全部辅助线</li>
+  <li>底板与 Φ24、Φ12 圆保持粗实线</li></ul>`);
+step('标注尺寸，完成',
+ `<p>标注 <b>R18、R36、R56、R35</b> 四个半径（半径尺寸线指向圆心或通过圆心），核对图形。</p>
+  <p>要点：圆弧连接处不得出现折角；尺寸线与轮廓线相交处要断开。</p>`);
+
+/* ---------- 4. 建立图元 ---------- */
+// step0 已知
+addPath(0,pts2d([A,B,{x:W,y:-H},{x:0,y:-H},A]),'known');
+addPath(0,circlePath(O,R12),'known');
+addPath(0,circlePath(O,R6),'known');
+addCross(0,O,3.2);
+addText(0,O,'O','lbl',1.2,1.4);
+addDot(0,A,.9,'ptc dimhide');addText(0,A,'A','lbl dimhide',-3.6,4.2);
+addDot(0,B,.9,'ptc dimhide');addText(0,B,'B','lbl dimhide',1.4,4.2);
+// 定位尺寸（已知条件，描深后隐去）
+addPath(0,seg({x:0,y:-H-5},{x:O.x,y:-H-5}),'dim dimhide','fade');
+addPath(0,seg({x:0,y:-H},{x:0,y:-H-6}),'dim dimhide','fade');
+addPath(0,seg({x:O.x,y:-H},{x:O.x,y:-H-6}),'dim dimhide','fade');
+addText(0,{x:O.x/2,y:-H-5},'12.5','dimt dimhide',-3.5,1.2);
+addPath(0,seg({x:-6,y:0},{x:-6,y:O.y}),'dim dimhide','fade');
+addPath(0,seg({x:0,y:0},{x:-7,y:0}),'dim dimhide','fade');
+addPath(0,seg({x:O.x,y:O.y},{x:-7,y:O.y}),'dim dimhide','fade');
+addText(0,{x:-6,y:O.y/2},'51','dimt dimhide',-6.5,1.2);
+addPath(0,seg({x:0,y:-H-10},{x:W,y:-H-10}),'dim dimhide','fade');
+addText(0,{x:W/2,y:-H-10},'60','dimt dimhide',-2,1.2);
+addPath(0,seg({x:W+6,y:0},{x:W+6,y:-H}),'dim dimhide','fade');
+addText(0,{x:W+6,y:-H/2},'11','dimt dimhide',1.2,1.2);
+// step1 辅助线
+addPath(1,seg({x:0,y:0},{x:0,y:24}),'helper');
+addText(1,{x:0,y:23.5},'左边延长线','lbl s dimhide',-17,-1.2);
+// step2 R18 整圆
+addPath(2,circlePath(O,R18),'r18full','draw');
+// step3 C56
+addPath(3,pts2d(arcPts(O,R56-R18,ang(O,C56)-0.9,ang(O,C56)+0.9,40)),'track1');
+addPath(3,seg(C56,O),'link');
+addDot(3,C56,1.0,'pt dimhide');addCross(3,C56,1.8,'cen dimhide');addText(3,C56,'C56','lbl dimhide',-8.5,1.2);
+addText(3,{x:O.x+(C56.x-O.x)*0.5,y:O.y+(C56.y-O.y)*0.5},'38','lbl t1 dimhide',1.5,-1.2);
+// step4 R56 弧
+addDot(4,T1,1.0,'pt dimhide');addText(4,T1,'T1','lbl dimhide',1.6,-1.2);
+addPath(4,arcPath(C56,R56,T1,T2,120),'conn c56');
+// step5 C35
+addPath(5,pts2d(arcPts(C56,R56+R35,ang(C56,C35)-0.16,ang(C56,C35)+0.16,40)),'track1');
+addPath(5,pts2d(arcPts(B,R35,ang(B,C35)-0.5,ang(B,C35)+0.5,40)),'track2');
+addPath(5,seg(C56,C35),'link');
+addDot(5,C35,1.0,'pt dimhide');addCross(5,C35,1.8,'cen dimhide');addText(5,C35,'C35','lbl dimhide',1.5,-1.5);
+addText(5,{x:(C56.x+C35.x)/2,y:(C56.y+C35.y)/2},'91','lbl t1 dimhide',-2,-1.5);
+addText(5,{x:(B.x+C35.x)/2,y:(B.y+C35.y)/2},'35','lbl t2 dimhide',1.2,3.6);
+// step6 R35 弧
+addDot(6,T2,1.0,'pt dimhide');addText(6,T2,'T2','lbl dimhide',-5.5,-1.4);
+addPath(6,arcPath(C35,R35,T2,B,40),'conn c35');
+// step7 C36
+addPath(7,pts2d(arcPts(O,R36+R18,ang(O,C36)-0.45,ang(O,C36)+0.45,50)),'track1');
+addPath(7,pts2d(arcPts(A,R36,ang(A,C36)-0.45,ang(A,C36)+0.45,40)),'track2');
+addPath(7,seg(O,C36),'link');
+addDot(7,C36,1.0,'pt dimhide');addCross(7,C36,1.8,'cen dimhide');addText(7,C36,'C36','lbl dimhide',-9,4.5);
+addText(7,{x:(O.x+C36.x)/2,y:(O.y+C36.y)/2},'54','lbl t1 dimhide',1.2,-1.2);
+addText(7,{x:(A.x+C36.x)/2,y:(A.y+C36.y)/2},'36','lbl t2 dimhide',-4.5,3.8);
+// step8 R36 弧 + R18 弧
+addDot(8,T3,1.0,'pt dimhide');addText(8,T3,'T3','lbl dimhide',-6.5,1.2);
+addPath(8,arcPath(C36,R36,T3,A,80),'conn c36');
+addPath(8,arcPath(O,R18,T3,T1,80),'conn c18');
+// step9 描深（final 样式由 stage 的 class 控制），step10 尺寸标注
+(function(){
+  // 半径尺寸线：从圆心指向圆弧，并在弧外侧留出文字位置
+  const leader=(c,r,dir,ext,txt,dx,dy)=>{
+    const u=unit(dir),p1=add(c,mul(u,r)),p2=add(p1,mul(u,ext));
+    addPath(10,seg(p1,p2),'dim','fade');
+    // 箭头：尖端落在圆弧上
+    const w=unit(sub(p1,p2)),n={x:-w.y,y:w.x},b=add(p1,mul(w,-2.6));
+    const tri=[p1,add(b,mul(n,.85)),add(b,mul(n,-.85))];
+    addPath(10,pts2d(tri)+'Z','dimarrow','fade');
+    addText(10,p2,txt,'dimt',dx,dy);
+  };
+  leader(O,R18,{x:-0.75,y:0.66},11,'R18',-6.5,-1.2);
+  leader(C56,R56,{x:0.83,y:0.56},11,'R56',0.8,-1.2);
+  leader(C35,R35,{x:-0.99,y:-0.1},-40,'R35',1.2,-1.2);
+  leader(C36,R36,{x:0.96,y:0.28},-16,'R36',-6.5,4.2);
+})();
+
+/* ---------- 5. 步骤控制 ---------- */
+const stepsBox=document.getElementById('steps');
+S.forEach((s,i)=>{const d=document.createElement('div');d.className='step';d.dataset.i=i;
+  d.innerHTML=`<div class="t"><span class="n">${i}</span><span>${s.title}</span></div><div class="d">${s.html}</div>`;
+  d.onclick=()=>go(i);stepsBox.appendChild(d);});
+const stepNodes=[...stepsBox.children];
+let cur=-1,timer=null;
+items.forEach(it=>{it.node.style.opacity=0;
+  if(it.kind==='draw'){it.len=it.node.getTotalLength();
+    it.node.style.strokeDasharray=it.len;it.node.style.strokeDashoffset=it.len;}});
+function go(i,animate=true){
+  i=Math.max(0,Math.min(S.length-1,i));cur=i;
+  const keep=document.getElementById('keepHelper').checked;
+  stage.classList.toggle('final',i>=9);
+  stage.classList.toggle('keep',keep);
+  items.forEach(it=>{
+    const vis=it.step<=i;
+    if(!vis){it.node.style.opacity=0;if(it.len)it.node.style.strokeDashoffset=it.len;return;}
+    const fresh=it.step===i&&animate;
+    it.node.style.opacity=1;
+    if(it.len){
+      if(fresh){it.node.style.transition='none';it.node.style.strokeDashoffset=it.len;
+        void it.node.getBoundingClientRect();
+        it.node.style.transition='';it.node.style.strokeDashoffset=0;}
+      else it.node.style.strokeDashoffset=0;
+    }
+  });
+  stepNodes.forEach((n,k)=>{n.classList.toggle('active',k===i);n.classList.toggle('done',k<i);});
+  stepNodes[i].scrollIntoView({block:'nearest',behavior:'smooth'});
+  document.getElementById('btnPrev').disabled=i===0;
+  document.getElementById('btnNext').disabled=i===S.length-1;
+}
+function play(){if(timer){stop();return;}
+  if(cur>=S.length-1)go(0,false);
+  document.getElementById('btnPlay').textContent='⏸ 暂停';
+  const tick=()=>{ if(cur<S.length-1)go(cur+1); else stop(); };
+  timer=setInterval(tick,2600/parseFloat(document.getElementById('speed').value));}
+function stop(){clearInterval(timer);timer=null;document.getElementById('btnPlay').textContent='▶ 自动播放';}
+document.getElementById('btnNext').onclick=()=>{stop();go(cur+1);};
+document.getElementById('btnPrev').onclick=()=>{stop();go(cur-1,false);};
+document.getElementById('btnReset').onclick=()=>{stop();go(0,false);};
+document.getElementById('btnPlay').onclick=play;
+document.getElementById('keepHelper').onchange=()=>go(cur,false);
+document.getElementById('speed').onchange=()=>{if(timer){stop();play();}};
+const m=location.hash.match(/^#s(\d+)/);
+go(m?parseInt(m[1],10):0,false);
+</script>
+</body>
+</html>
