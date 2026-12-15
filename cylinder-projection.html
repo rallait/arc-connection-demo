@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<meta charset="UTF-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<title>圆柱的投影与表面取点 · 分步演示</title>
+<style>
+:root{
+  --bg:#f3f6fa;
+  --card:#ffffff;
+  --ink:#16212e;
+  --muted:#5d6b7a;
+  --line:#e3e9f0;
+  --accent:#2563eb;
+  --accent-soft:#eaf1ff;
+  --A:#e11d48;
+  --B:#0284c7;
+  --C:#7c3aed;
+  --D:#059669;
+  --solid:#16212e;
+  --center:#8b9bb0;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",system-ui,-apple-system,sans-serif;
+  line-height:1.75;font-size:15px;
+}
+.wrap{max-width:1460px;margin:0 auto;padding:24px 22px 64px}
+
+/* ---------- 顶部 ---------- */
+header{margin-bottom:18px}
+header h1{font-size:25px;margin:0 0 8px;letter-spacing:.5px}
+header h1 small{font-size:14px;font-weight:500;color:var(--muted);margin-left:10px}
+.problem{
+  background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);
+  border-radius:10px;padding:12px 16px;color:#2b3a4a;
+}
+.problem b{color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);
+  border-radius:999px;padding:3px 11px;font-size:13px;color:var(--muted);
+}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+
+/* ---------- 布局 ---------- */
+.main{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(330px,.82fr);gap:18px;align-items:start}
+.bottom{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(330px,.82fr);gap:18px;margin-top:18px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 3px rgba(16,32,56,.05)}
+.card-h{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:11px 16px;border-bottom:1px solid var(--line);font-weight:600;font-size:14px;
+}
+.card-h span.sub{font-weight:400;color:var(--muted);font-size:12.5px}
+.card-b{padding:14px 16px}
+
+/* ---------- SVG ---------- */
+.stage-wrap{padding:8px 10px 10px}
+svg#stage{width:100%;height:auto;display:block;user-select:none}
+.solid{fill:none;stroke:var(--solid);stroke-width:2.3;stroke-linejoin:round}
+.center{fill:none;stroke:var(--center);stroke-width:1.1;stroke-dasharray:26 5 3 5}
+.axis{fill:none;stroke:#b6c2d0;stroke-width:1}
+.axis-label{font-size:13px;fill:#93a3b5;font-family:"Times New Roman",serif;font-style:italic}
+.view-label{font-size:13.5px;fill:#54657a;text-anchor:middle}
+.ml{font-family:"Times New Roman","Noto Serif CJK SC",serif;font-style:italic;font-size:17px}
+.con{fill:none;stroke-width:1.5;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .85s ease}
+.s-on .con{stroke-dashoffset:0}
+.con45{fill:none;stroke:#94a3b8;stroke-width:1.2;stroke-dasharray:7 5;opacity:0;transition:opacity .5s}
+.s-on .con45{opacity:1}
+.conA{stroke:var(--A)}.conB{stroke:var(--B)}.conC{stroke:var(--C)}.conD{stroke:var(--D)}
+.conN{stroke:#64748b}
+.hint{font-size:12px;fill:#6b7a8c}
+.result{opacity:0;transition:opacity .45s ease .55s}
+.s-on .result{opacity:1}
+.pt{stroke:#fff;stroke-width:1.4}
+.hollow{fill:#fff;stroke-width:1.6;stroke-dasharray:3 2}
+.gA{fill:var(--A)}.gB{fill:var(--B)}.gC{fill:var(--C)}.gD{fill:var(--D)}
+.tA{fill:var(--A)}.tB{fill:var(--B)}.tC{fill:var(--C)}.tD{fill:var(--D)}
+.sA{stroke:var(--A)}.sB{stroke:var(--B)}.sC{stroke:var(--C)}.sD{stroke:var(--D)}
+.pulse{animation:pulse 1.4s ease-in-out 2}
+@keyframes pulse{0%{r:5}50%{r:9}100%{r:5}}
+
+/* ---------- 步骤面板 ---------- */
+.steps{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px 0}
+.step-btn{
+  border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:8px;
+  padding:5px 10px;font-size:12.5px;cursor:pointer;font-family:inherit;transition:.15s;
+}
+.step-btn:hover{border-color:#c7d2df;color:var(--ink)}
+.step-btn.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.step-btn.done{background:var(--accent-soft);border-color:#c8dcff;color:#1d4ed8}
+.panel{padding:14px 16px 4px;min-height:330px}
+.panel h3{margin:0 0 8px;font-size:17px}
+.panel h3 em{font-style:normal;color:var(--accent);margin-right:6px}
+.panel p{margin:8px 0}
+.panel ol,.panel ul{margin:8px 0;padding-left:21px}
+.panel li{margin:5px 0}
+.panel .rule{
+  background:#f8fafc;border:1px dashed #cbd5e1;border-radius:8px;padding:8px 12px;font-size:13.5px;color:#3c4b5c
+}
+.panel .note{
+  background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;font-size:13.5px;color:#7c5a08
+}
+.panel .ans{
+  margin-top:10px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:9px 12px;font-size:14px;color:#14532d
+}
+.cA{color:var(--A)}.cB{color:var(--B)}.cC{color:var(--C)}.cD{color:var(--D)}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px 14px;border-top:1px solid var(--line);align-items:center}
+.btn{
+  border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px;font-size:13.5px;
+  cursor:pointer;font-family:inherit;color:var(--ink);transition:.15s
+}
+.btn:hover{border-color:#b9c6d6;background:#f8fafc}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.primary:hover{background:#1d4ed8}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.switch{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--muted);cursor:pointer;margin-left:auto}
+.switch input{accent-color:var(--accent)}
+
+/* ---------- 3D ---------- */
+.cv-wrap{position:relative}
+canvas#cv3d{width:100%;height:540px;display:block;cursor:grab;border-radius:0 0 12px 12px}
+canvas#cv3d:active{cursor:grabbing}
+.tip{
+  position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--muted);
+  background:rgba(255,255,255,.86);border:1px solid var(--line);border-radius:6px;padding:3px 9px
+}
+.toggles{display:flex;gap:12px;flex-wrap:wrap}
+
+/* ---------- 答案表 ---------- */
+table.ans-tab{width:100%;border-collapse:collapse;font-size:13.5px}
+table.ans-tab th,table.ans-tab td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+table.ans-tab th{background:#f8fafc;font-weight:600;color:#33465a;white-space:nowrap}
+table.ans-tab td.m{font-family:"Times New Roman",serif;font-style:italic;font-size:15px;white-space:nowrap}
+.key-points{margin:12px 0 0;padding-left:20px;font-size:13.5px;color:#3c4b5c}
+.key-points li{margin:5px 0}
+@media (max-width:1080px){
+  .main,.bottom{grid-template-columns:1fr}
+  canvas#cv3d{height:440px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>圆柱的投影与表面取点 <small>画法几何 · 分步演示</small></h1>
+  <div class="problem">
+    <b>题目：</b>求圆柱的<b>水平投影</b>，以及点 <i class="ml">A</i>、<i class="ml">B</i>、<i class="ml">C</i>、<i class="ml">D</i> 的<b>其余两个投影</b>。
+    <div class="legend">
+      <span class="chip"><i style="background:#16212e"></i>粗实线：可见轮廓</span>
+      <span class="chip"><i style="background:#8b9bb0"></i>细点划线：轴线 / 中心线</span>
+      <span class="chip"><i style="background:var(--A)"></i>点 A</span>
+      <span class="chip"><i style="background:var(--B)"></i>点 B</span>
+      <span class="chip"><i style="background:var(--C)"></i>点 C</span>
+      <span class="chip"><i style="background:var(--D)"></i>点 D</span>
+      <span class="chip">带括号的投影（如 (c′)、(b)）表示<b>不可见</b></span>
+    </div>
+  </div>
+</header>
+
+<div class="main">
+  <!-- ============ 左侧：三视图 ============ -->
+  <section class="card">
+    <div class="card-h">
+      <span>三面投影图</span>
+      <span class="sub">第一角画法 · 正面投影（V）/ 水平投影（H）/ 侧面投影（W）</span>
+    </div>
+    <div class="stage-wrap">
+      <svg aria-label="圆柱三面投影分步演示" id="stage" role="img" viewBox="0 0 1000 790" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern height="20" id="grid" patternUnits="userSpaceOnUse" width="20">
+            <path d="M20 0 L0 0 0 20" fill="none" stroke="#eef2f7" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect fill="url(#grid)" height="790" width="1000" x="0" y="0"/>
+
+        <!-- 坐标轴 -->
+        <g class="axes">
+          <line class="axis" x1="150" x2="620" y1="420" y2="420"/>
+          <line class="axis" x1="620" x2="620" y1="420" y2="56"/>
+          <text class="axis-label" x="136" y="425">X</text>
+          <text class="axis-label" x="615" y="46">Z</text>
+          <text class="axis-label" x="627" y="437">O</text>
+        </g>
+
+        <!-- 视图名称 -->
+        <text class="view-label" x="400" y="100">正面投影（主视图）</text>
+        <text class="view-label" x="800" y="96">侧面投影（左视图）</text>
+        <text class="view-label" x="400" y="748">水平投影（俯视图）</text>
+
+        <!-- ===== 已知 ===== -->
+        <g class="given">
+          <rect class="solid" height="220" width="300" x="250" y="130"/>
+          <line class="center" x1="225" x2="575" y1="240" y2="240"/>
+          <circle class="solid" cx="800" cy="240" r="110"/>
+          <line class="center" x1="665" x2="935" y1="240" y2="240"/>
+          <line class="center" x1="800" x2="800" y1="112" y2="368"/>
+          <line class="center" x1="225" x2="575" y1="600" y2="600"/>
+          <!-- 已知点 -->
+          <circle class="pt gA" cx="290" cy="240" r="4.6"/>
+          <text class="ml tA" text-anchor="middle" x="281" y="229">a′</text>
+          <circle class="pt gB" cx="512" cy="350" r="4.6"/>
+          <text class="ml tB" x="522" y="341">b′</text>
+          <circle class="pt gC" cx="386" cy="169" r="4.6"/>
+          <text class="ml tC" x="397" y="165">(c′)</text>
+          <circle class="pt gD" cx="825" cy="201" r="4.6"/>
+          <text class="ml tD" x="836" y="197">d″</text>
+        </g>
+
+        <!-- ===== ① 俯视图 ===== -->
+        <g class="s1">
+          <g class="build">
+            <path class="con45" d="M620 420 L940 740"/>
+            <text class="hint" x="900" y="762">45°</text>
+            <!-- 宽相等：圆最左/最右点 → 45°线 → 俯视图 -->
+            <path class="con conN" d="M690 240 L690 490" pathLength="1"/>
+            <path class="con conN" d="M910 240 L910 710" pathLength="1"/>
+            <path class="con conN" d="M690 490 L250 490" pathLength="1"/>
+            <path class="con conN" d="M910 710 L250 710" pathLength="1"/>
+            <!-- 长对正 -->
+            <path class="con conN" d="M250 350 L250 490" pathLength="1"/>
+            <path class="con conN" d="M550 350 L550 490" pathLength="1"/>
+          </g>
+          <g class="result">
+            <rect class="solid" height="220" width="300" x="250" y="490"/>
+          </g>
+        </g>
+
+        <!-- ===== ② 点 A ===== -->
+        <g class="s2">
+          <g class="build">
+            <path class="con conA" d="M290 240 L910 240" pathLength="1"/>
+            <path class="con conA" d="M290 240 L290 710" pathLength="1"/>
+          </g>
+          <g class="result">
+            <circle class="pt gA" cx="910" cy="240" r="4.6"/>
+            <text class="ml tA" x="921" y="229">a″</text>
+            <circle class="pt gA" cx="290" cy="710" r="4.6"/>
+            <text class="ml tA" text-anchor="middle" x="281" y="733">a</text>
+          </g>
+        </g>
+
+        <!-- ===== ③ 点 B ===== -->
+        <g class="s3">
+          <g class="build">
+            <path class="con conB" d="M512 350 L800 350" pathLength="1"/>
+            <path class="con conB" d="M512 350 L512 600" pathLength="1"/>
+            <path class="con conB" d="M800 350 L800 600" pathLength="1"/>
+            <path class="con conB" d="M800 600 L512 600" pathLength="1"/>
+          </g>
+          <g class="result">
+            <circle class="pt gB" cx="800" cy="350" r="4.6"/>
+            <text class="ml tB" x="811" y="372">b″</text>
+            <circle class="pt hollow sB" cx="512" cy="600" r="4.6"/>
+            <text class="ml tB" x="522" y="590">(b)</text>
+          </g>
+        </g>
+
+        <!-- ===== ④ 点 C ===== -->
+        <g class="s4">
+          <g class="build">
+            <path class="con conC" d="M386 169 L716 169" pathLength="1"/>
+            <path class="con conC" d="M716 169 L716 516" pathLength="1"/>
+            <path class="con conC" d="M716 516 L386 516" pathLength="1"/>
+            <path class="con conC" d="M386 169 L386 516" pathLength="1"/>
+          </g>
+          <g class="result">
+            <circle class="pt gC" cx="716" cy="169" r="4.6"/>
+            <text class="ml tC" text-anchor="end" x="690" y="160">c″</text>
+            <circle class="pt gC" cx="386" cy="516" r="4.6"/>
+            <text class="ml tC" text-anchor="middle" x="376" y="506">c</text>
+          </g>
+        </g>
+
+        <!-- ===== ⑤ 点 D ===== -->
+        <g class="s5">
+          <g class="build">
+            <path class="con conD" d="M825 201 L250 201" pathLength="1"/>
+            <path class="con conD" d="M825 201 L825 625" pathLength="1"/>
+            <path class="con conD" d="M825 625 L250 625" pathLength="1"/>
+          </g>
+          <g class="result">
+            <circle class="pt gD" cx="250" cy="201" r="4.6"/>
+            <text class="ml tD" text-anchor="end" x="228" y="196">d′</text>
+            <circle class="pt gD" cx="250" cy="625" r="4.6"/>
+            <text class="ml tD" text-anchor="end" x="228" y="621">d</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ============ 右侧：步骤 ============ -->
+  <section class="card">
+    <div class="card-h">
+      <span>解题步骤</span>
+      <span class="sub">点击步骤可直接跳转</span>
+    </div>
+    <div class="steps" id="stepBtns"></div>
+    <div class="panel" id="panel"></div>
+    <div class="ctrls">
+      <button class="btn" id="prev">← 上一步</button>
+      <button class="btn primary" id="next">下一步 →</button>
+      <button class="btn" id="play">▶ 自动演示</button>
+      <button class="btn" id="reset">↺ 重置</button>
+      <label class="switch"><input checked id="showBuild" type="checkbox"> 保留辅助线</label>
+    </div>
+  </section>
+</div>
+
+<!-- ============ 下方：3D + 答案 ============ -->
+<div class="bottom">
+  <section class="card">
+    <div class="card-h">
+      <span>三维示意（拖动可旋转）</span>
+      <span class="toggles">
+        <label class="switch" style="margin-left:0"><input checked id="tPlanes" type="checkbox"> 投影面</label>
+        <label class="switch" style="margin-left:0"><input checked id="tLines" type="checkbox"> 投影连线</label>
+        <label class="switch" style="margin-left:0"><input checked id="tViews" type="checkbox"> 三视图轮廓</label>
+        <button class="btn" id="resetCam" style="padding:3px 10px; font-size:12.5px">复位视角</button>
+      </span>
+    </div>
+    <div class="cv-wrap">
+      <canvas id="cv3d"></canvas>
+      <div class="tip">按住鼠标拖动旋转 · 虚线空心点表示被遮挡</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span>答案汇总</span><span class="sub">括号 = 不可见</span></div>
+    <div class="card-b">
+      <table class="ans-tab">
+        <thead>
+          <tr><th>点</th><th>正面投影</th><th>水平投影</th><th>侧面投影</th><th>点在圆柱上的位置</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="m cA">A</td>
+            <td class="m cA">a′ <span style="font-style:normal; color:#5d6b7a; font-size:12px">（已知）</span></td>
+            <td class="m cA">a <span style="font-style:normal; color:#5d6b7a; font-size:12px">俯视图最下边（前边）</span></td>
+            <td class="m cA">a″ <span style="font-style:normal; color:#5d6b7a; font-size:12px">圆的最右点</span></td>
+            <td>最前素线上（主视图中与轴线重合）</td>
+          </tr>
+          <tr>
+            <td class="m cB">B</td>
+            <td class="m cB">b′ <span style="font-style:normal; color:#5d6b7a; font-size:12px">（已知）</span></td>
+            <td class="m cB">(b) <span style="font-style:normal; color:#5d6b7a; font-size:12px">俯视图中心线上，不可见</span></td>
+            <td class="m cB">b″ <span style="font-style:normal; color:#5d6b7a; font-size:12px">圆的最低点</span></td>
+            <td>最下素线上（主视图最下轮廓线）</td>
+          </tr>
+          <tr>
+            <td class="m cC">C</td>
+            <td class="m cC">(c′) <span style="font-style:normal; color:#5d6b7a; font-size:12px">（已知，不可见）</span></td>
+            <td class="m cC">c <span style="font-style:normal; color:#5d6b7a; font-size:12px">中心线上方（后边一侧）</span></td>
+            <td class="m cC">c″ <span style="font-style:normal; color:#5d6b7a; font-size:12px">圆的左半圆弧上</span></td>
+            <td>后半面、轴线上方</td>
+          </tr>
+          <tr>
+            <td class="m cD">D</td>
+            <td class="m cD">d′ <span style="font-style:normal; color:#5d6b7a; font-size:12px">主视图左边线</span></td>
+            <td class="m cD">d <span style="font-style:normal; color:#5d6b7a; font-size:12px">俯视图左边线</span></td>
+            <td class="m cD">d″ <span style="font-style:normal; color:#5d6b7a; font-size:12px">（已知）</span></td>
+            <td>左端面上（圆内、可见）</td>
+          </tr>
+        </tbody>
+      </table>
+      <ul class="key-points">
+        <li><b>俯视图的方向</b>：靠近主视图的一边是圆柱的<b>后面</b>，远离主视图的一边是<b>前面</b>。</li>
+        <li><b>左视图的方向</b>：靠近主视图的一侧是<b>后</b>，远离主视图的一侧是<b>前</b>（宽相等用 45° 线换算）。</li>
+        <li><b>判别可见性</b>：圆柱面在主视图中<b>前半面可见</b>、后半面不可见；在俯视图中<b>上半面可见</b>、下半面不可见。</li>
+        <li><b>特殊位置</b>：<i class="ml">d″</i> 在圆内而不是圆周上 → 该点必在<b>端面</b>上，而不是圆柱面上。</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+</div>
+
+<script>
+/* ===================== 步骤内容 ===================== */
+const steps = [
+{
+  t:'已知', title:'已知条件与待求',
+  html:`
+  <p>圆柱的轴线水平、且平行于 <i class="ml">OX</i> 轴，所以三个投影是：</p>
+  <ul>
+    <li><b>正面投影（主视图）</b>：一个矩形 —— 长 = 圆柱长度，高 = 直径；中间细点划线是轴线。</li>
+    <li><b>侧面投影（左视图）</b>：一个圆 —— 直径 = 圆柱直径，圆心就是轴线的投影。</li>
+    <li><b>水平投影（俯视图）</b>：题目只给了轴线（细点划线），轮廓待求。</li>
+  </ul>
+  <p>已知点：<b class="cA">a′</b> 在主视图轴线上、<b class="cB">b′</b> 在主视图最下轮廓线上、<b class="cC">(c′)</b> 带括号（不可见）、<b class="cD">d″</b> 在左视图圆内。</p>
+  <div class="rule">三投影规律：<b>长对正</b>（主、俯）　<b>高平齐</b>（主、左）　<b>宽相等</b>（俯、左，借 45° 线换算）</div>
+  <div class="ans"><b>待求：</b>① 圆柱的水平投影；② 各点其余的两个投影。</div>`
+},
+{
+  t:'① 俯视图', title:'① 求圆柱的水平投影（俯视图）',
+  html:`
+  <p>圆柱的水平投影是一个<b>矩形</b>：长与主视图相同，宽等于左视图圆的直径。</p>
+  <ol>
+    <li><b>长对正</b>：由主视图的两条竖直边向下引投影连线 → 定出俯视图的左、右两条边。</li>
+    <li><b>宽相等</b>：由圆的最左点（后）、最右点（前）向下引线交 <b>45° 线</b>，再向左引水平线 → 定出俯视图的后边（上方）与前边（下方）。</li>
+  </ol>
+  <div class="note">俯视图是从上往下看、展开到主视图下方的：<b>靠近主视图的一边是圆柱的后面，远离主视图的一边是前面</b>。轴线位于矩形正中。</div>
+  <div class="ans"><b>结果：</b>水平投影 = 与主视图等长、宽度等于圆直径的矩形，轴线居中。</div>`
+},
+{
+  t:'② 点 A', title:'② 求点 A 的其余两个投影',
+  html:`
+  <p><b>分析：</b><b class="cA">a′</b> 落在主视图的<b>轴线</b>上且没有括号（可见）→ A 在圆柱的<b>最前素线</b>上（这条素线离观察者最近，在主视图里正好与轴线重合）。</p>
+  <ol>
+    <li><b>求 a″（高平齐）</b>：过 a′ 作水平线与左视图的圆相交。圆上与轴线等高的两点是<b>最前点</b>与<b>最后点</b>；A 在最前素线上 → 取圆的<b>最右点</b>（左视图中靠右为前）→ <b class="cA">a″</b>。</li>
+    <li><b>求 a（长对正）</b>：过 a′ 作竖直线向下；最前素线的水平投影就是俯视图的<b>最下边（前边）</b> → 交点即 <b class="cA">a</b>。</li>
+  </ol>
+  <div class="note"><b>校核（宽相等）：</b>由 a″ 向下交 45° 线、再向左作水平线，恰好经过 a ✓ 两者一致。</div>
+  <div class="ans"><b>A：</b>a′（已知，轴线上）→ <b class="cA">a</b> 在俯视图最下边；<b class="cA">a″</b> 在圆的最右点。</div>`
+},
+{
+  t:'③ 点 B', title:'③ 求点 B 的其余两个投影',
+  html:`
+  <p><b>分析：</b><b class="cB">b′</b> 落在主视图的<b>最下轮廓线</b>上 → B 在圆柱的<b>最下素线</b>上。</p>
+  <ol>
+    <li><b>求 b″（高平齐）</b>：过 b′ 作水平线，与左视图的圆<b>相切于最低点</b>（在圆的竖直中心线上）→ <b class="cB">b″</b>。</li>
+    <li><b>求 b（长对正＋宽相等）</b>：过 b′ 作竖直线向下；最下素线的水平投影就是俯视图的<b>中心线</b> → 交点即 <b class="cB">b</b>。也可由 b″ 向下交 45° 线、再向左作水平线得到，两条路结果相同。</li>
+  </ol>
+  <div class="note"><b>可见性：</b>B 位于圆柱的下半部，从上往下看被圆柱自身挡住 → 水平投影<b>不可见</b>，记作 <b class="cB">(b)</b>；b″ 在圆的轮廓上，可见。</div>
+  <div class="ans"><b>B：</b>b′（已知）→ <b class="cB">(b)</b> 在俯视图中心线上（不可见）；<b class="cB">b″</b> 在圆的最低点。</div>`
+},
+{
+  t:'④ 点 C', title:'④ 求点 C 的其余两个投影',
+  html:`
+  <p><b>分析：</b><b class="cC">(c′)</b> 带括号 → C 在圆柱的<b>后半面</b>（背向观察者一侧）；它又在轴线上方 → C 位于圆柱的<b>后上部分</b>。</p>
+  <ol>
+    <li><b>求 c″（高平齐）</b>：过 (c′) 作水平线与圆交于两点；C 在后半面 → 取<b>左边</b>（左视图中靠主视图一侧为后）那个交点 → <b class="cC">c″</b>。</li>
+    <li><b>求 c（长对正＋宽相等）</b>：过 (c′) 作竖直线向下；再由 c″ 向下交 45° 线、然后向左作水平线，两线交点即 <b class="cC">c</b>。</li>
+  </ol>
+  <div class="note"><b>可见性：</b>C 在轴线上方 → 俯视图中<b>可见</b>；c″ 落在圆的轮廓线上 → 可见。故 c、c″ 都不加括号。</div>
+  <div class="ans"><b>C：</b>(c′)（已知，不可见）→ <b class="cC">c</b> 在俯视图中心线上方；<b class="cC">c″</b> 在圆的左半圆弧上。</div>`
+},
+{
+  t:'⑤ 点 D', title:'⑤ 求点 D 的其余两个投影',
+  html:`
+  <p><b>分析：</b><b class="cD">d″</b> 在左视图的<b>圆内</b>（不是圆周上）且可见 → 圆柱面的侧面投影是圆周，所以 D 不在圆柱面上，而在<b>左端面</b>上（左视图中朝向观察者的那个端面）。</p>
+  <ol>
+    <li><b>求 d′（高平齐）</b>：过 d″ 作水平线向左，与主视图的<b>左边线</b>（左端面的正面投影）相交 → <b class="cD">d′</b>。</li>
+    <li><b>求 d（宽相等）</b>：由 d″ 向下交 45° 线，再向左作水平线，与俯视图的<b>左边线</b>相交 → <b class="cD">d</b>。</li>
+  </ol>
+  <div class="note"><b>可见性：</b>D 在左端面上，d′、d 都落在轮廓线上 → 可见。左端面在左视图中正对观察者，所以 d″ 也可见。</div>
+  <div class="ans"><b>D：</b>d″（已知，圆内）→ <b class="cD">d′</b> 在主视图左边线；<b class="cD">d</b> 在俯视图左边线。</div>`
+},
+{
+  t:'⑥ 答案', title:'⑥ 最终答案',
+  html:`
+  <p>完整的解答如左图（辅助线已隐藏），答案汇总如下：</p>
+  <table class="ans-tab" style="margin-top:6px">
+    <thead><tr><th>点</th><th>正面</th><th>水平</th><th>侧面</th></tr></thead>
+    <tbody>
+      <tr><td class="m cA">A</td><td class="m cA">a′ 已知</td><td class="m cA">a 俯视图最下边</td><td class="m cA">a″ 圆最右点</td></tr>
+      <tr><td class="m cB">B</td><td class="m cB">b′ 已知</td><td class="m cB">(b) 中心线上</td><td class="m cB">b″ 圆最低点</td></tr>
+      <tr><td class="m cC">C</td><td class="m cC">(c′) 已知</td><td class="m cC">c 中心线上方</td><td class="m cC">c″ 圆左弧</td></tr>
+      <tr><td class="m cD">D</td><td class="m cD">d′ 左边线</td><td class="m cD">d 左边线</td><td class="m cD">d″ 已知</td></tr>
+    </tbody>
+  </table>
+  <div class="ans" style="margin-top:12px">圆柱的水平投影：与主视图等长、宽度等于圆直径的<b>矩形</b>，轴线居中。</div>`
+}
+];
+
+/* ===================== 步骤控制 ===================== */
+const svg = document.getElementById('stage');
+const panel = document.getElementById('panel');
+const stepBtns = document.getElementById('stepBtns');
+const showBuild = document.getElementById('showBuild');
+let cur = 0, timer = null;
+
+steps.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.className = 'step-btn';
+  b.textContent = s.t;
+  b.onclick = () => { stopPlay(); setStep(i); };
+  stepBtns.appendChild(b);
+});
+
+function setStep(n){
+  cur = Math.max(0, Math.min(steps.length - 1, n));
+  svg.setAttribute('data-step', cur);
+  for (let i = 1; i <= 5; i++){
+    const g = svg.querySelector('.s' + i);
+    const on = i <= cur;
+    g.classList.remove('s-on');
+    g.style.display = on ? '' : 'none';
+    if (on) requestAnimationFrame(() => g.classList.add('s-on'));
+    const b = g.querySelector('.build');
+    if (b){
+      const final = (cur === 6);
+      b.style.opacity = (!showBuild.checked) ? 0 : (final ? 0.18 : (i === cur ? 1 : 0.3));
+    }
+  }
+  panel.innerHTML = `<h3><em>${cur === 0 ? '题目' : '步骤 ' + cur + ' / 6'}</em>${steps[cur].title}</h3>` + steps[cur].html;
+  [...stepBtns.children].forEach((b, i) => {
+    b.classList.toggle('on', i === cur);
+    b.classList.toggle('done', i < cur);
+  });
+  document.getElementById('prev').disabled = cur === 0;
+  document.getElementById('next').disabled = cur === steps.length - 1;
+}
+document.getElementById('prev').onclick = () => { stopPlay(); setStep(cur - 1); };
+document.getElementById('next').onclick = () => { stopPlay(); setStep(cur + 1); };
+document.getElementById('reset').onclick = () => { stopPlay(); setStep(0); };
+showBuild.onchange = () => setStep(cur);
+
+function stopPlay(){
+  if (timer){ clearInterval(timer); timer = null; document.getElementById('play').textContent = '▶ 自动演示'; }
+}
+document.getElementById('play').onclick = () => {
+  if (timer){ stopPlay(); return; }
+  document.getElementById('play').textContent = '⏸ 暂停';
+  if (cur >= steps.length - 1) setStep(0);
+  timer = setInterval(() => {
+    if (cur >= steps.length - 1){ stopPlay(); return; }
+    setStep(cur + 1);
+  }, 4200);
+};
+setStep(0);
+
+/* ===================== 三维示意 ===================== */
+const cv = document.getElementById('cv3d');
+const ctx = cv.getContext('2d');
+const R = 110, L = 300;
+const CORNER = [370, -180, -180];            // 三投影面交点 O
+const COL = { A:'#e11d48', B:'#0284c7', C:'#7c3aed', D:'#059669' };
+const P3 = {
+  A:[40, 110, 0],
+  B:[262, 0, -110],
+  C:[136, -84.02, 71],
+  D:[0, 25, 39]
+};
+const NRM = { A:[0,1,0], B:[0,0,-1], C:[0,-0.764,0.645], D:[-1,0,0] };
+const CEN = [155, 0, 0];
+let yaw = 30, pitch = 24, W = 700, H = 540, S = 0.9;
+let drag = false, px0 = 0, py0 = 0;
+
+function toScr(p){
+  let X = p[0] - CEN[0], Y = -(p[1] - CEN[1]), Z = p[2] - CEN[2];
+  const a = yaw * Math.PI / 180, b = pitch * Math.PI / 180;
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+  const X1 = X * ca - Y * sa, Y1 = X * sa + Y * ca;
+  const Y2 = Y1 * cb - Z * sb, Z2 = Y1 * sb + Z * cb;
+  return [W / 2 + X1 * S, H / 2 - Z2 * S, Y2];
+}
+function viewDir(){   // 模型坐标系下的视线方向（由观察者指向物体）
+  const a = yaw * Math.PI / 180, b = pitch * Math.PI / 180;
+  return [Math.sin(a) * Math.cos(b), -Math.cos(a) * Math.cos(b), -Math.sin(b)];
+}
+function vis(n){ const v = viewDir(); return n[0]*v[0] + n[1]*v[1] + n[2]*v[2] < 0; }
+
+function hull(pts){
+  const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]);
+  const lo = [], up = [];
+  for (const q of p){ while (lo.length >= 2 && cr(lo[lo.length-2], lo[lo.length-1], q) <= 0) lo.pop(); lo.push(q); }
+  for (let i = p.length - 1; i >= 0; i--){ const q = p[i]; while (up.length >= 2 && cr(up[up.length-2], up[up.length-1], q) <= 0) up.pop(); up.push(q); }
+  lo.pop(); up.pop();
+  return lo.concat(up);
+}
+function poly(pts, fill, stroke, lw){
+  ctx.beginPath();
+  pts.forEach((q, i) => { const s = toScr(q); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); });
+  ctx.closePath();
+  if (fill){ ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1.5; ctx.stroke(); }
+}
+function line(a, b, color, lw, dash){
+  const s1 = toScr(a), s2 = toScr(b);
+  ctx.beginPath(); ctx.moveTo(s1[0], s1[1]); ctx.lineTo(s2[0], s2[1]);
+  ctx.strokeStyle = color; ctx.lineWidth = lw || 1.2;
+  ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]);
+}
+function label(p, txt, color, dx, dy, size, font){
+  const s = toScr(p);
+  ctx.font = (font || 'italic 15px "Times New Roman", serif');
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(txt, s[0] + (dx || 0), s[1] + (dy || 0));
+}
+function dot(p, color, r, hollow){
+  const s = toScr(p);
+  ctx.beginPath(); ctx.arc(s[0], s[1], r || 4.2, 0, Math.PI * 2);
+  if (hollow){ ctx.fillStyle = '#fff'; ctx.fill(); ctx.setLineDash([3,2]); ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.stroke(); ctx.setLineDash([]); }
+  else { ctx.fillStyle = color; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.3; ctx.stroke(); }
+}
+function circlePts(x, cy, cz, r, n){
+  const a = [];
+  for (let i = 0; i < n; i++){ const t = i / n * Math.PI * 2; a.push([x, cy + r * Math.cos(t), cz + r * Math.sin(t)]); }
+  return a;
+}
+
+function draw3d(){
+  ctx.clearRect(0, 0, W, H);
+  const showPlanes = document.getElementById('tPlanes').checked;
+  const showLines = document.getElementById('tLines').checked;
+  const showViews = document.getElementById('tViews').checked;
+  const [ox, oy, oz] = CORNER;
+
+  /* --- 三个投影面 --- */
+  if (showPlanes){
+    const V = [[-60, oy, oz], [ox, oy, oz], [ox, oy, 190], [-60, oy, 190]];
+    const Hh = [[-60, oy, oz], [ox, oy, oz], [ox, 190, oz], [-60, 190, oz]];
+    const Wp = [[ox, oy, oz], [ox, 190, oz], [ox, 190, 190], [ox, oy, 190]];
+    poly(V, 'rgba(56,189,248,.10)', 'rgba(56,189,248,.55)', 1.2);
+    poly(Hh, 'rgba(52,211,153,.10)', 'rgba(52,211,153,.55)', 1.2);
+    poly(Wp, 'rgba(251,146,60,.10)', 'rgba(251,146,60,.55)', 1.2);
+    label([-60, oy, 190], 'V 面（正立面）', '#0369a1', 0, -14, 13, '13px sans-serif');
+    label([-60, 190, oz], 'H 面（水平面）', '#047857', 0, 16, 13, '13px sans-serif');
+    label([ox, 190, 190], 'W 面（侧立面）', '#b45309', 0, -14, 13, '13px sans-serif');
+  }
+
+  /* --- 三视图在投影面上的轮廓 --- */
+  if (showViews){
+    poly([[0, oy, -R], [L, oy, -R], [L, oy, R], [0, oy, R]], null, '#16212e', 1.9);      // 主视图矩形
+    poly([[0, -R, oz], [L, -R, oz], [L, R, oz], [0, R, oz]], null, '#16212e', 1.9);      // 俯视图矩形
+    poly(circlePts(ox, 0, 0, R, 72), null, '#16212e', 1.9);                               // 左视图圆
+    line([0, oy, 0], [L, oy, 0], '#8b9bb0', 1, [7, 4, 2, 4]);
+    line([0, 0, oz], [L, 0, oz], '#8b9bb0', 1, [7, 4, 2, 4]);
+    line([ox, -R, 0], [ox, R, 0], '#8b9bb0', 1, [7, 4, 2, 4]);
+    line([ox, 0, -R], [ox, 0, R], '#8b9bb0', 1, [7, 4, 2, 4]);
+  }
+
+  /* --- 投影连线 + 面上投影 --- */
+  if (showLines){
+    for (const k of ['A', 'B', 'C', 'D']){
+      const p = P3[k], c = COL[k];
+      const pv = [p[0], oy, p[2]], ph = [p[0], p[1], oz], pw = [ox, p[1], p[2]];
+      line(p, pv, c, 1.1, [4, 3]);
+      line(p, ph, c, 1.1, [4, 3]);
+      line(p, pw, c, 1.1, [4, 3]);
+    }
+  }
+  if (showPlanes){
+    const pr = { A:['a′','a','a″'], B:['b′','(b)','b″'], C:['(c′)','c','c″'], D:['d′','d','d″'] };
+    for (const k of ['A', 'B', 'C', 'D']){
+      const p = P3[k], c = COL[k];
+      const pv = [p[0], oy, p[2]], ph = [p[0], p[1], oz], pw = [ox, p[1], p[2]];
+      dot(pv, c, 3.4, k === 'C'); dot(ph, c, 3.4, k === 'B'); dot(pw, c, 3.4, false);
+      label(pv, pr[k][0], c, -13, -10);
+      label(ph, pr[k][1], c, -13, 12);
+      label(pw, pr[k][2], c, 14, -10);
+    }
+  }
+
+  /* --- 圆柱 --- */
+  const cL = circlePts(0, 0, 0, R, 72), cR = circlePts(L, 0, 0, R, 72);
+  const scr = cL.concat(cR).map(toScr);
+  const h = hull(scr);
+  ctx.beginPath();
+  h.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(37,99,235,.20)'; ctx.fill();
+  ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 1.8; ctx.stroke();
+
+  const leftVisible = vis([-1, 0, 0]);
+  const front = leftVisible ? cL : cR, back = leftVisible ? cR : cL;
+  poly(back, null, 'rgba(30,58,138,.55)', 1.1);
+  ctx.setLineDash([5, 4]);
+  poly(back, null, 'rgba(30,58,138,.65)', 1.2);
+  ctx.setLineDash([]);
+  poly(front, 'rgba(191,219,254,.55)', '#1e3a8a', 1.8);
+
+  // 轴线
+  line([0, 0, 0], [L, 0, 0], '#475569', 1.1, [9, 4, 2, 4]);
+
+  /* --- 圆柱上的点 --- */
+  for (const k of ['A', 'B', 'C', 'D']){
+    const v = vis(NRM[k]);
+    dot(P3[k], COL[k], 5, !v);
+    label(P3[k], k, COL[k], v ? 0 : 14, v ? -14 : 0);
+  }
+}
+
+function fit(){
+  const r = cv.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  W = r.width; H = r.height;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  S = Math.min(W / 660, H / 690);
+  draw3d();
+}
+cv.addEventListener('pointerdown', e => { drag = true; px0 = e.clientX; py0 = e.clientY; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  if (!drag) return;
+  yaw += (e.clientX - px0) * 0.4;
+  pitch = Math.max(-80, Math.min(80, pitch + (e.clientY - py0) * 0.4));
+  px0 = e.clientX; py0 = e.clientY;
+  draw3d();
+});
+cv.addEventListener('pointerup', () => { drag = false; });
+cv.addEventListener('pointercancel', () => { drag = false; });
+document.getElementById('resetCam').onclick = () => { yaw = 30; pitch = 24; draw3d(); };
+['tPlanes', 'tLines', 'tViews'].forEach(id => document.getElementById(id).onchange = draw3d);
+window.addEventListener('resize', fit);
+fit();
+</script>
+</body>
+</html>
